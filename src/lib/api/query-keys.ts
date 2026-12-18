@@ -8,6 +8,7 @@ export const queryKeys = {
   me: ["me"] as const,
   categories: ["categories"] as const,
   users: {
+    all: ["users"] as const,
     profile: (userId: Guid) => ["users", userId, "profile"] as const,
     reviews: (userId: Guid, params: object) => ["users", userId, "reviews", params] as const,
   },
@@ -27,6 +28,10 @@ export const queryKeys = {
     all: ["contracts"] as const,
     mine: (params: object) => ["contracts", "mine", params] as const,
     detail: (contractId: Guid) => ["contracts", "detail", contractId] as const,
+  },
+  reviews: {
+    all: ["reviews"] as const,
+    detail: (reviewId: Guid) => ["reviews", reviewId] as const,
   },
   conversations: {
     all: ["conversations"] as const,

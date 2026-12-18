@@ -30,10 +30,12 @@ export const queryKeys = {
   },
   conversations: {
     all: ["conversations"] as const,
+    inboxes: ["conversations", "inbox"] as const,
     inbox: (params: object) => ["conversations", "inbox", params] as const,
     unreadCount: ["conversations", "unread-count"] as const,
     detail: (conversationId: Guid) => ["conversations", "detail", conversationId] as const,
     messages: (conversationId: Guid) => ["conversations", "messages", conversationId] as const,
+    forProposal: (proposalId: Guid) => ["conversations", "for-proposal", proposalId] as const,
   },
   notifications: {
     all: ["notifications"] as const,

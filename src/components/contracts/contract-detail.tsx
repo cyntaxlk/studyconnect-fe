@@ -38,9 +38,12 @@ export type ContractViewer = "worker" | "requester" | "other"
 
 export function ContractDetail({
   contractId,
+  actions,
   extras,
 }: {
   contractId: string
+  /** Buttons other areas add to the header (disputes). */
+  actions?: (contract: Contract, viewer: ContractViewer) => React.ReactNode
   /** Sections other areas add under the deliveries (reviews, chat, reports). */
   extras?: (contract: Contract, viewer: ContractViewer) => React.ReactNode
 }) {
@@ -89,7 +92,10 @@ export function ContractDetail({
             </Link>
           </h1>
         </div>
-        {open && viewer !== "other" && <CancelContractButton contract={contract} />}
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {actions?.(contract, viewer)}
+          {open && viewer !== "other" && <CancelContractButton contract={contract} />}
+        </div>
       </div>
 
       <NextStep contract={contract} viewer={viewer} />

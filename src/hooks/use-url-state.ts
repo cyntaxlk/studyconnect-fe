@@ -1,7 +1,7 @@
 "use client"
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useCallback } from "react"
+import { useCallback, useMemo } from "react"
 
 type Value = string | number | boolean | null | undefined
 
@@ -44,5 +44,5 @@ export function useUrlState() {
     [set],
   )
 
-  return { get, set, getPage, setPage }
+  return useMemo(() => ({ get, set, getPage, setPage }), [get, set, getPage, setPage])
 }

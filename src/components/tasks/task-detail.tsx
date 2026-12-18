@@ -6,6 +6,7 @@ import Link from "next/link"
 
 import { TaskProposals } from "@/components/proposals/task-proposals"
 import { ErrorState, PageSkeleton } from "@/components/shared/states"
+import { TaskModerationButton } from "@/components/admin/admin-buttons"
 import { ReportButton } from "@/components/reports/report-button"
 import { UserLink } from "@/components/shared/user-link"
 import { TaskOwnerActions } from "@/components/tasks/task-owner-actions"
@@ -57,7 +58,8 @@ export function TaskDetail({ taskId }: { taskId: string }) {
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           {isOwner && <TaskOwnerActions task={task} />}
-          {user && !isOwner && <ReportButton targetType="Task" targetId={task.id} />}
+          {user && !isOwner && user.role !== "Admin" && <ReportButton targetType="Task" targetId={task.id} />}
+          {user?.role === "Admin" && <TaskModerationButton taskId={task.id} takenDown={!!task.takenDownAt} />}
         </div>
       </div>
 

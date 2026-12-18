@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import { PlusIcon, SearchIcon } from "lucide-react"
 import Link from "next/link"
 
+import { ContractCard } from "@/components/contracts/contract-card"
 import { DashboardSection } from "@/components/dashboard/dashboard-section"
 import { StatCard } from "@/components/dashboard/stat-card"
 import { PageHeader } from "@/components/shared/page-header"
@@ -11,6 +12,8 @@ import { EmptyState, ErrorState, ListSkeleton } from "@/components/shared/states
 import { TaskCard } from "@/components/tasks/task-card"
 import { Button } from "@/components/ui/button"
 import { useCurrentUser } from "@/hooks/use-current-user"
+import { contractsApi } from "@/lib/api/contracts"
+import { proposalsApi } from "@/lib/api/proposals"
 import { queryKeys } from "@/lib/api/query-keys"
 import { tasksApi } from "@/lib/api/tasks"
 
@@ -34,6 +37,31 @@ export function Dashboard() {
     queryKey: queryKeys.tasks.mine(recentParams),
     queryFn: () => tasksApi.mine(recentParams),
   })
+
+  const pendingParams = { status: "Pending" as const, pageNumber: 0, pageSize: 1 }
+  const pendingProposals = useQuery({
+    queryKey: queryKeys.proposals.mine(pendingParams),
+    queryFn: () => proposalsApi.mine(pendingParams),
+  })
+  const activeParams = { status: "Active" as const, pageNumber: 0, pageSize: 5 }
+  const activeContracts = useQuery({
+    queryKey: queryKeys.contracts.mine(activeParams),
+    queryFn: () => contractsApi.mine(activeParams),
+  })
+  const deliveredParams = { status: "Delivered" as const, pageNumber: 0, pageSize: 5 }
+  const deliveredContracts = useQuery({
+    queryKey: queryKeys.contracts.mine(deliveredParams),
+    queryFn: () => contractsApi.mine(deliveredParams),
+  })
+
+  const runningCount =
+    activeContracts.data && deliveredContracts.data
+      ? activeContracts.data.totalRecords + deliveredContracts.data.totalRecords
+      : undefined
+  // Delivered first: those wait on someone's review.
+  const running = [...(deliveredContracts.data?.records ?? []), ...(activeContracts.data?.records ?? [])].slice(0, 5)
+  const runningPending = activeContracts.isPending || deliveredContracts.isPending
+  const runningError = activeContracts.error ?? deliveredContracts.error
 
   return (
     <div className="space-y-8">
@@ -64,7 +92,41 @@ export function Dashboard() {
           value={openTasks.data?.totalRecords}
           hint="Posted and taking proposals"
         />
+        <StatCard
+          href="/proposals?status=Pending"
+          label="Pending proposals"
+          value={pendingProposals.data?.totalRecords}
+          hint="Offers you sent, awaiting an answer"
+        />
+        <StatCard
+          href="/contracts"
+          label="Contracts in progress"
+          value={runningCount}
+          hint="Active or awaiting approval"
+        />
       </div>
+
+      <DashboardSection title="Contracts in progress" href="/contracts">
+        {runningPending ? (
+          <ListSkeleton rows={2} />
+        ) : runningError ? (
+          <ErrorState
+            error={runningError}
+            onRetry={() => {
+              void activeContracts.refetch()
+              void deliveredContracts.refetch()
+            }}
+          />
+        ) : running.length === 0 ? (
+          <EmptyState title="Nothing in progress" description="Contracts appear here when a proposal is accepted." />
+        ) : (
+          <div className="space-y-3">
+            {running.map((contract) => (
+              <ContractCard key={contract.id} contract={contract} userId={user?.id} />
+            ))}
+          </div>
+        )}
+      </DashboardSection>
 
       <DashboardSection title="Your recent tasks" href="/my-tasks">
         {recentTasks.isPending ? (

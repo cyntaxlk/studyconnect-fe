@@ -1,6 +1,6 @@
 "use client"
 
-import { CheckIcon, PencilIcon, Undo2Icon, XIcon } from "lucide-react"
+import { CheckIcon, MessageSquareIcon, PencilIcon, Undo2Icon, XIcon } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 
@@ -124,6 +124,13 @@ export function ProposalCard({
                 onConfirm={() => actions.decline.mutateAsync(proposal.id)}
               />
             </>
+          )}
+          {proposal.conversationId && (
+            <Button variant="ghost" size="sm" asChild>
+              <Link href={`/messages/${proposal.conversationId}`}>
+                <MessageSquareIcon /> Message
+              </Link>
+            </Button>
           )}
           {extraActions}
         </div>

@@ -1,0 +1,465 @@
+/**
+ * Types mirroring the StudyConnect API's DTOs (StudyConnect.Application/Models).
+ * JSON is camelCase, enums travel as their names, ids are GUID strings and timestamps ISO 8601 strings in UTC.
+ */
+
+export type Guid = string
+export type IsoDateTime = string
+
+// ---------- Enums ----------
+
+export const TASK_STATUSES = ["Draft", "Open", "InProgress", "Completed", "Cancelled", "Expired"] as const
+export type TaskStatus = (typeof TASK_STATUSES)[number]
+
+export const TASK_SORTS = ["Newest", "DeadlineSoonest", "BudgetHighest", "BudgetLowest"] as const
+export type TaskSort = (typeof TASK_SORTS)[number]
+
+export const PROPOSAL_STATUSES = ["Pending", "Accepted", "Declined", "Withdrawn", "Closed"] as const
+export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number]
+
+export const CONTRACT_STATUSES = ["Active", "Delivered", "Completed", "Cancelled"] as const
+export type ContractStatus = (typeof CONTRACT_STATUSES)[number]
+
+export const CONTRACT_ROLES = ["Requester", "Worker"] as const
+export type ContractRole = (typeof CONTRACT_ROLES)[number]
+
+export type DeliveryResponse = "Approved" | "ChangesRequested"
+
+export type UserRole = "User" | "Admin"
+
+export type NotificationType =
+  | "ProposalReceived"
+  | "ProposalAccepted"
+  | "DeliveryReceived"
+  | "ChangesRequested"
+  | "TaskTakenDown"
+  | "ContractCancelled"
+  | "ReviewTakenDown"
+  | "ReportResolved"
+
+export const REPORT_TARGET_TYPES = ["Task", "Review", "Message", "User", "Contract"] as const
+export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number]
+
+export const REPORT_REASONS = [
+  "Spam",
+  "Scam",
+  "Harassment",
+  "Inappropriate",
+  "Cheating",
+  "WorkNotAsAgreed",
+  "Unresponsive",
+  "Other",
+] as const
+export type ReportReason = (typeof REPORT_REASONS)[number]
+
+/** Reasons only a dispute (a report on a contract) may use. */
+export const DISPUTE_ONLY_REASONS: readonly ReportReason[] = ["WorkNotAsAgreed", "Unresponsive"]
+
+export const REPORT_STATUSES = ["Open", "Resolved"] as const
+export type ReportStatus = (typeof REPORT_STATUSES)[number]
+
+export type ReportOutcome = "ActionTaken" | "NoAction"
+
+export type AdminActionType =
+  | "SuspendUser"
+  | "RestoreUser"
+  | "TakeDownTask"
+  | "RestoreTask"
+  | "TakeDownReview"
+  | "RestoreReview"
+  | "CancelContract"
+  | "ResolveReport"
+
+// ---------- Common ----------
+
+export interface PagedResponse<T> {
+  records: T[]
+  totalRecords: number
+  pageNumber: number
+  pageSize: number
+}
+
+export interface PageQuery {
+  pageNumber?: number
+  pageSize?: number
+}
+
+export interface UserSummary {
+  id: Guid
+  firstName: string
+  lastName: string
+}
+
+/** RFC 9457 problem details, as the API's GlobalExceptionHandler writes them. */
+export interface ProblemDetails {
+  type?: string
+  title?: string
+  status?: number
+  detail?: string
+  /** Validation errors keyed by camelCase property path. */
+  errors?: Record<string, string[]>
+}
+
+// ---------- Users and auth ----------
+
+export interface User {
+  id: Guid
+  email: string
+  emailVerified: boolean
+  emailNotifications: boolean
+  firstName: string
+  lastName: string
+  bio: string | null
+  role: UserRole
+  createdAt: IsoDateTime
+}
+
+export interface RatingSummary {
+  average: number | null
+  count: number
+}
+
+export interface UserProfile {
+  id: Guid
+  firstName: string
+  lastName: string
+  bio: string | null
+  memberSince: IsoDateTime
+  asWorker: RatingSummary
+  asRequester: RatingSummary
+}
+
+/** What the web app's session routes answer with; the tokens stay in httpOnly cookies. */
+export interface SessionResponse {
+  user: User
+}
+
+// ---------- Categories ----------
+
+export interface Category {
+  id: Guid
+  name: string
+  slug: string
+  description: string | null
+}
+
+// ---------- Tasks ----------
+
+export interface TaskCategory {
+  id: Guid
+  name: string
+}
+
+export interface Task {
+  id: Guid
+  title: string
+  description: string
+  category: TaskCategory
+  budget: number
+  currency: string
+  deadline: IsoDateTime
+  status: TaskStatus
+  requester: UserSummary
+  assignedWorker: UserSummary | null
+  createdAt: IsoDateTime
+  publishedAt: IsoDateTime | null
+  closedAt: IsoDateTime | null
+  takenDownAt: IsoDateTime | null
+  takedownReason: string | null
+}
+
+export interface TaskListItem {
+  id: Guid
+  title: string
+  descriptionPreview: string
+  category: TaskCategory
+  budget: number
+  currency: string
+  deadline: IsoDateTime
+  status: TaskStatus
+  requester: UserSummary
+  createdAt: IsoDateTime
+  publishedAt: IsoDateTime | null
+  takenDownAt: IsoDateTime | null
+}
+
+export interface TaskFields {
+  title: string
+  description: string
+  categoryId: Guid
+  budget: number
+  currency: string
+  deadline: IsoDateTime
+}
+
+export interface CreateTaskRequest extends TaskFields {
+  publish: boolean
+}
+
+// ---------- Proposals ----------
+
+export interface ProposalTask {
+  id: Guid
+  title: string
+  status: TaskStatus
+  budget: number
+  deadline: IsoDateTime
+}
+
+export interface Proposal {
+  id: Guid
+  task: ProposalTask
+  worker: UserSummary
+  price: number
+  currency: string
+  message: string
+  status: ProposalStatus
+  createdAt: IsoDateTime
+  modifiedAt: IsoDateTime | null
+  resolvedAt: IsoDateTime | null
+  conversationId: Guid | null
+}
+
+export interface ProposalFields {
+  price: number
+  message: string
+}
+
+// ---------- Contracts ----------
+
+export interface ContractTask {
+  id: Guid
+  title: string
+}
+
+export interface DeliveryFile {
+  id: Guid
+  fileName: string
+  contentType: string
+  size: number
+  /** False once the content was deleted under the retention rule; downloads then answer 410. */
+  available: boolean
+}
+
+export interface Delivery {
+  id: Guid
+  message: string
+  submittedAt: IsoDateTime
+  response: DeliveryResponse | null
+  feedback: string | null
+  respondedAt: IsoDateTime | null
+  files: DeliveryFile[]
+}
+
+export interface ContractReview {
+  id: Guid
+  reviewerId: Guid
+  rating: number
+  comment: string | null
+  createdAt: IsoDateTime
+  modifiedAt: IsoDateTime | null
+}
+
+export interface Contract {
+  id: Guid
+  task: ContractTask
+  proposalId: Guid
+  requester: UserSummary
+  worker: UserSummary
+  price: number
+  currency: string
+  dueAt: IsoDateTime
+  status: ContractStatus
+  startedAt: IsoDateTime
+  completedAt: IsoDateTime | null
+  cancelledAt: IsoDateTime | null
+  cancelledById: Guid | null
+  cancelledByAdmin: boolean
+  cancellationReason: string | null
+  deliveries: Delivery[]
+  reviews: ContractReview[]
+}
+
+export interface ContractListItem {
+  id: Guid
+  task: ContractTask
+  requester: UserSummary
+  worker: UserSummary
+  price: number
+  currency: string
+  dueAt: IsoDateTime
+  status: ContractStatus
+  startedAt: IsoDateTime
+}
+
+export interface FileUploadField {
+  name: string
+  value: string
+}
+
+export interface FileUploadForm {
+  url: string
+  fields: FileUploadField[]
+  expiresAt: IsoDateTime
+}
+
+export interface DeliveryFileUpload {
+  file: DeliveryFile
+  upload: FileUploadForm
+}
+
+export interface FileDownload {
+  url: string
+  expiresAt: IsoDateTime
+}
+
+// ---------- Messaging ----------
+
+export interface Message {
+  id: Guid
+  conversationId: Guid
+  senderId: Guid
+  body: string
+  sentAt: IsoDateTime
+}
+
+export interface Conversation {
+  id: Guid
+  proposalId: Guid
+  task: ContractTask
+  requester: UserSummary
+  worker: UserSummary
+  proposalStatus: ProposalStatus
+  isOpen: boolean
+  lastMessage: Message | null
+  unreadCount: number
+}
+
+export interface UnreadCount {
+  count: number
+}
+
+// ---------- Notifications ----------
+
+export interface Notification {
+  id: Guid
+  type: NotificationType
+  task: ContractTask | null
+  actor: UserSummary | null
+  proposalId: Guid | null
+  contractId: Guid | null
+  reportId: Guid | null
+  createdAt: IsoDateTime
+  readAt: IsoDateTime | null
+}
+
+// ---------- Reviews ----------
+
+export interface Review {
+  id: Guid
+  contractId: Guid
+  task: ContractTask
+  reviewer: UserSummary
+  reviewee: UserSummary
+  revieweeRole: ContractRole
+  rating: number
+  comment: string | null
+  createdAt: IsoDateTime
+  modifiedAt: IsoDateTime | null
+  takenDownAt: IsoDateTime | null
+  takedownReason: string | null
+}
+
+export interface ReviewFields {
+  rating: number
+  comment?: string | null
+}
+
+// ---------- Reports ----------
+
+export interface Report {
+  id: Guid
+  targetType: ReportTargetType
+  targetId: Guid
+  reason: ReportReason
+  details: string | null
+  status: ReportStatus
+  outcome: ReportOutcome | null
+  createdAt: IsoDateTime
+  resolvedAt: IsoDateTime | null
+}
+
+export interface SubmitReportRequest {
+  targetType: ReportTargetType
+  targetId: Guid
+  reason: ReportReason
+  details?: string | null
+}
+
+// ---------- Admin ----------
+
+export interface AdminUserListItem {
+  id: Guid
+  email: string
+  firstName: string
+  lastName: string
+  role: UserRole
+  emailVerified: boolean
+  createdAt: IsoDateTime
+  lastLoginAt: IsoDateTime | null
+  suspendedAt: IsoDateTime | null
+}
+
+export interface AdminUser extends AdminUserListItem {
+  bio: string | null
+  emailNotifications: boolean
+  suspensionReason: string | null
+  tasksPosted: number
+  contracts: number
+}
+
+export interface AdminAction {
+  id: Guid
+  type: AdminActionType
+  admin: UserSummary
+  reason: string
+  createdAt: IsoDateTime
+  userId: Guid | null
+  taskId: Guid | null
+  contractId: Guid | null
+  reviewId: Guid | null
+  reportId: Guid | null
+}
+
+export interface AdminReport {
+  id: Guid
+  targetType: ReportTargetType
+  targetId: Guid
+  reason: ReportReason
+  details: string | null
+  reportedContent: string | null
+  reporter: UserSummary
+  reportedUser: UserSummary
+  task: ContractTask | null
+  conversationId: Guid | null
+  status: ReportStatus
+  createdAt: IsoDateTime
+  outcome: ReportOutcome | null
+  resolutionNote: string | null
+  resolvedAt: IsoDateTime | null
+  resolvedBy: UserSummary | null
+}
+
+export interface ReportResolution {
+  report: AdminReport
+  reportsResolved: number
+}
+
+export interface ContractHistory {
+  contract: Contract
+  proposal: Proposal
+  conversation: Conversation | null
+  messageCount: number
+  reviews: Review[]
+  adminActions: AdminAction[]
+}

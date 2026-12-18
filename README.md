@@ -4,6 +4,18 @@ The web app for StudyConnect, a marketplace where students and other requesters 
 
 Next.js 16 (App Router) and TypeScript, styled with Tailwind CSS v4 and shadcn/ui, with TanStack Query for server state and react-hook-form with zod for forms.
 
+## What it does
+
+- **Accounts:** sign up, email verification, sign in, password reset, profile and email settings, unsubscribe links.
+- **Tasks:** browse and search the marketplace; post, draft, publish, edit, cancel and delete your own.
+- **Proposals:** send, edit and withdraw them; requesters accept or decline. Accepting starts a contract.
+- **Contracts:** deliver work with files (uploaded straight to storage), approve or request changes, cancel.
+- **Reviews and profiles:** both sides review each other after a contract; profiles show worker and requester ratings apart.
+- **Messages:** one conversation per proposal, polled while open, with unread counts.
+- **Notifications:** what needs you, with links to it.
+- **Reports and disputes:** report a task, account, review or message, or dispute a running contract; follow the outcome.
+- **Admin:** the report queue, take-downs, suspensions, contract history and the admin log, for accounts with the Admin role.
+
 ## How it talks to the API
 
 The browser never holds a token. Next.js route handlers act as a backend for the front end:

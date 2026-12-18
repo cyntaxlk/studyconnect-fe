@@ -6,6 +6,7 @@ import Link from "next/link"
 
 import { TaskProposals } from "@/components/proposals/task-proposals"
 import { ErrorState, PageSkeleton } from "@/components/shared/states"
+import { ReportButton } from "@/components/reports/report-button"
 import { UserLink } from "@/components/shared/user-link"
 import { TaskOwnerActions } from "@/components/tasks/task-owner-actions"
 import { TaskStatusBadge } from "@/components/tasks/task-status-badge"
@@ -54,7 +55,10 @@ export function TaskDetail({ taskId }: { taskId: string }) {
           </div>
           <h1 className="text-2xl font-semibold text-pretty">{task.title}</h1>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">{isOwner && <TaskOwnerActions task={task} />}</div>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {isOwner && <TaskOwnerActions task={task} />}
+          {user && !isOwner && <ReportButton targetType="Task" targetId={task.id} />}
+        </div>
       </div>
 
       {task.takenDownAt && (

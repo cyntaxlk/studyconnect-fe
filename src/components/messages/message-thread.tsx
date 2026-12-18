@@ -2,12 +2,13 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { format, isSameDay, isToday, isYesterday } from "date-fns"
-import { ArrowLeftIcon, ExternalLinkIcon, LockIcon, SendIcon } from "lucide-react"
+import { ArrowLeftIcon, ExternalLinkIcon, FlagIcon, LockIcon, SendIcon } from "lucide-react"
 import Link from "next/link"
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react"
 
 import { addNewestMessages, useConversationMessages } from "@/components/messages/use-conversation-messages"
 import { ProposalStatusBadge } from "@/components/proposals/proposal-status-badge"
+import { ReportDialog } from "@/components/reports/report-dialog"
 import { ErrorState } from "@/components/shared/states"
 import { UserAvatar } from "@/components/shared/user-avatar"
 import { Button } from "@/components/ui/button"
@@ -166,7 +167,13 @@ function MessageList({ messages, userId }: { messages: Message[]; userId: string
                 {dayLabel(message.sentAt)}
               </li>
             )}
-            <li className={cn("flex", mine ? "justify-end" : "justify-start", !grouped && "pt-1.5")}>
+            <li
+              className={cn(
+                "group flex items-center gap-1",
+                mine ? "justify-end" : "justify-start",
+                !grouped && "pt-1.5",
+              )}
+            >
               <div
                 className={cn(
                   "max-w-[85%] rounded-2xl px-3 py-2 text-sm sm:max-w-[70%]",
@@ -184,6 +191,22 @@ function MessageList({ messages, userId }: { messages: Message[]; userId: string
                   {formatTime(message.sentAt)}
                 </time>
               </div>
+              {!mine && (
+                <ReportDialog
+                  targetType="Message"
+                  targetId={message.id}
+                  trigger={
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      className="text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 pointer-coarse:opacity-100"
+                    >
+                      <FlagIcon />
+                      <span className="sr-only">Report this message</span>
+                    </Button>
+                  }
+                />
+              )}
             </li>
           </Fragment>
         )

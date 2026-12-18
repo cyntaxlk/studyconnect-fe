@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query"
 import { ArrowLeftIcon, CalendarClockIcon, CalendarIcon, ShieldAlertIcon, TagIcon, WalletIcon } from "lucide-react"
 import Link from "next/link"
 
-import { PageSkeleton, ErrorState } from "@/components/shared/states"
+import { TaskProposals } from "@/components/proposals/task-proposals"
+import { ErrorState, PageSkeleton } from "@/components/shared/states"
 import { UserLink } from "@/components/shared/user-link"
 import { TaskOwnerActions } from "@/components/tasks/task-owner-actions"
 import { TaskStatusBadge } from "@/components/tasks/task-status-badge"
@@ -74,6 +75,7 @@ export function TaskDetail({ taskId }: { taskId: string }) {
               <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{task.description}</p>
             </CardContent>
           </Card>
+          <TaskProposals task={task} isOwner={isOwner} />
         </div>
         <TaskSidebar task={task} user={user} />
       </div>

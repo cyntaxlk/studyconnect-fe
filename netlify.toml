@@ -1,0 +1,12 @@
+# Netlify builds this app from GitHub: every push to main deploys production, and every pull request gets a Deploy
+# Preview. Netlify's Next.js adapter is applied on its own: there is no plugin or publish directory to set.
+#
+# STUDYCONNECT_API_URL is not set here on purpose. Variables in this file reach the build only, not the functions that
+# run the server code, and that code is what calls the API. Set it in Netlify instead: Project configuration >
+# Environment variables, for every scope (or Functions). README.md, "Deploying to Netlify", has the whole setup.
+
+[build]
+  command = "npm run build"
+
+[build.environment]
+  NODE_VERSION = "24"

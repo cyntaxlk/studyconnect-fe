@@ -1,0 +1,2 @@
+# Keep LF on every checkout, Windows included, so Prettier (endOfLine: lf) and CI agree.
+* text=auto eol=lf

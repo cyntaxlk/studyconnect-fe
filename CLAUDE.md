@@ -87,7 +87,8 @@ src/
 
 ### Configuration
 
-- `STUDYCONNECT_API_URL`: the API's address, server side only. Copy `.env.example` to `.env.local`. `.env*` files are git-ignored except the example.
+- `STUDYCONNECT_API_URL`: the API's address, server side only. Copy `.env.example` to `.env.local`. `.env*` files are git-ignored except the example. In production it has no default: Netlify reads it from the project's environment variables (not `netlify.toml`, whose variables reach the build only).
+- Deploys: Netlify builds `main` for production and every pull request as a Deploy Preview; GitHub Actions (`.github/workflows/ci.yml`) runs format, lint, types and build on every pull request. Setup is in README.md.
 - The API must allow this app's origin only for direct file uploads to storage (S3 CORS); API calls are same-origin through the proxy, so the API's CORS list does not matter for them.
 - The API's `WebApp:BaseUrl` must point at this app, so emailed links (`/verify-email`, `/reset-password`, `/notifications`, `/unsubscribe`) land here.
 

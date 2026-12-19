@@ -42,18 +42,41 @@ In the API's `appsettings.Local.json`, point `WebApp:BaseUrl` at `http://localho
 
 ## Scripts
 
-| Script | What |
-|---|---|
-| `npm run dev` | Development server with Turbopack |
-| `npm run build` / `npm start` | Production build and server |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | TypeScript, no output |
-| `npm run format` | Prettier, with Tailwind class sorting |
+| Script                        | What                                  |
+| ----------------------------- | ------------------------------------- |
+| `npm run dev`                 | Development server with Turbopack     |
+| `npm run build` / `npm start` | Production build and server           |
+| `npm run lint`                | ESLint                                |
+| `npm run typecheck`           | TypeScript, no output                 |
+| `npm run format`              | Prettier, with Tailwind class sorting |
 
 ## Configuration
 
-| Variable | Default | What |
-|---|---|---|
-| `STUDYCONNECT_API_URL` | `http://localhost:5080` | The API's address. Read on the server only; the browser only talks to this app |
+| Variable               | Default                                     | What                                                                            |
+| ---------------------- | ------------------------------------------- | ------------------------------------------------------------------------------- |
+| `STUDYCONNECT_API_URL` | `http://localhost:5080` in development only | The API's address. Read on the server only; the browser only talks to this app. |
 
-Deployed, serve it over HTTPS (session cookies are `Secure` in production), and add the app's origin to the delivery-file bucket's CORS rule so browsers can upload to it.
+A production server without `STUDYCONNECT_API_URL` answers every API call with 503 and logs why. Deployed, serve the app over HTTPS (session cookies are `Secure` in production), and add its origin to the delivery-file bucket's CORS rule so browsers can upload to it.
+
+## CI and deploys
+
+| What                                          | When                                        | Does                                                                   |
+| --------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------- |
+| [`ci.yml`](.github/workflows/ci.yml) (GitHub) | Every pull request, every push to `develop` | Prettier check, ESLint, route types, TypeScript and a production build |
+| Netlify ([`netlify.toml`](netlify.toml))      | Every push to `main`                        | Builds and deploys production                                          |
+| Netlify Deploy Previews                       | Every pull request                          | Builds the branch and links a preview on the pull request              |
+
+### Deploying to Netlify
+
+One-time setup:
+
+1. In Netlify: **Add new project > Import an existing project > GitHub**, authorise the Netlify app on the `cyntaxlk` organisation (this repository is enough), and pick `studyconnect-fe`. Netlify reads the build command and Node version from `netlify.toml` and applies its Next.js adapter itself; leave the publish directory empty.
+2. Before the first deploy, **Project configuration > Environment variables > Add a variable**: `STUDYCONNECT_API_URL` = the API's HTTPS address (its CloudFront URL, no trailing slash), for all scopes and deploy contexts. It must be set here, not in `netlify.toml`: variables in that file reach the build only, not the functions that run the server code.
+3. **Project configuration > Build & deploy > Continuous deployment > Branches and deploy contexts**: production branch `main`, Deploy Previews on for pull requests. Branch deploys can stay off.
+4. Optionally, a custom domain under **Domain management**. Netlify serves HTTPS on its own.
+
+Then, on the API's side:
+
+- Set `WebApp__BaseUrl` to this app's production address (`https://<project>.netlify.app` or the custom domain), so emailed links open it.
+- Add the same origin to the delivery-file bucket's CORS rule. Deploy Previews have their own origins (`https://deploy-preview-<n>--<project>.netlify.app`): add a pattern for them only if uploads should work there.
+- Deploy Previews use the same API, and so the production data, unless their deploy context gets another `STUDYCONNECT_API_URL`.

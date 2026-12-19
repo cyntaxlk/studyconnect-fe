@@ -1,0 +1,38 @@
+# Checks every pull request (stacked ones too) and every push to develop: formatting, lint, types and a production
+# build, which also checks the Cache Components rules. Netlify builds and deploys on its own (netlify.toml).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Format, lint, types and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      # The route types (PageProps, RouteContext) are generated, not committed.
+      - run: npx next typegen
+      - run: npm run typecheck
+      - run: npm run build

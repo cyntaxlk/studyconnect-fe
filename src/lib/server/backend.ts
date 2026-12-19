@@ -2,8 +2,13 @@ import "server-only"
 
 import { NextResponse } from "next/server"
 
-/** The .NET API's address, read on the server only so it never ships to the browser. */
-export const API_URL = (process.env.STUDYCONNECT_API_URL ?? "http://localhost:5080").replace(/\/+$/, "")
+/**
+ * The .NET API's address, read on the server only so it never ships to the browser. Development falls back to the
+ * API's local port; a production server without it answers 503 and says why in its log.
+ */
+const API_URL = (
+  process.env.STUDYCONNECT_API_URL ?? (process.env.NODE_ENV === "production" ? "" : "http://localhost:5080")
+).replace(/\/+$/, "")
 
 /** Headers worth passing on from the browser: who is asking and from where, for rate limits and logs. */
 export function forwardedHeaders(request: Request): Headers {
@@ -17,19 +22,28 @@ export function forwardedHeaders(request: Request): Headers {
   return headers
 }
 
+function unavailable(): Response {
+  return Response.json(
+    {
+      status: 503,
+      title: "Service unavailable",
+      detail: "The StudyConnect API could not be reached. Try again shortly.",
+    },
+    { status: 503, headers: { "content-type": "application/problem+json" } },
+  )
+}
+
 /** Calls the API, turning a network failure into a 503 problem the client understands. */
 export async function callBackend(path: string, init: RequestInit): Promise<Response> {
+  if (!API_URL) {
+    console.error("STUDYCONNECT_API_URL is not set: set it to the API's address in the server's environment.")
+    return unavailable()
+  }
   try {
     return await fetch(`${API_URL}${path}`, { ...init, cache: "no-store", redirect: "manual" })
-  } catch {
-    return Response.json(
-      {
-        status: 503,
-        title: "Service unavailable",
-        detail: "The StudyConnect API could not be reached. Try again shortly.",
-      },
-      { status: 503, headers: { "content-type": "application/problem+json" } },
-    )
+  } catch (error) {
+    console.error(`The API at ${API_URL} could not be reached`, error)
+    return unavailable()
   }
 }
 

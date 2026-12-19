@@ -42,18 +42,18 @@ In the API's `appsettings.Local.json`, point `WebApp:BaseUrl` at `http://localho
 
 ## Scripts
 
-| Script | What |
-|---|---|
-| `npm run dev` | Development server with Turbopack |
-| `npm run build` / `npm start` | Production build and server |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | TypeScript, no output |
-| `npm run format` | Prettier, with Tailwind class sorting |
+| Script                        | What                                  |
+| ----------------------------- | ------------------------------------- |
+| `npm run dev`                 | Development server with Turbopack     |
+| `npm run build` / `npm start` | Production build and server           |
+| `npm run lint`                | ESLint                                |
+| `npm run typecheck`           | TypeScript, no output                 |
+| `npm run format`              | Prettier, with Tailwind class sorting |
 
 ## Configuration
 
-| Variable | Default | What |
-|---|---|---|
+| Variable               | Default                 | What                                                                           |
+| ---------------------- | ----------------------- | ------------------------------------------------------------------------------ |
 | `STUDYCONNECT_API_URL` | `http://localhost:5080` | The API's address. Read on the server only; the browser only talks to this app |
 
 Deployed, serve it over HTTPS (session cookies are `Secure` in production), and add the app's origin to the delivery-file bucket's CORS rule so browsers can upload to it.

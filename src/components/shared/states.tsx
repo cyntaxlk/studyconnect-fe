@@ -20,9 +20,13 @@ export function EmptyState({
   className?: string
 }) {
   return (
-    <Empty className={cn("border py-12", className)}>
+    <Empty className={cn("border bg-linear-to-b from-primary/5 to-transparent py-12", className)}>
       <EmptyHeader>
-        {icon && <EmptyMedia variant="icon">{icon}</EmptyMedia>}
+        {icon && (
+          <EmptyMedia variant="icon" className="bg-primary/10 text-primary">
+            {icon}
+          </EmptyMedia>
+        )}
         <EmptyTitle>{title}</EmptyTitle>
         {description && <EmptyDescription>{description}</EmptyDescription>}
       </EmptyHeader>

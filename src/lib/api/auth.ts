@@ -3,6 +3,7 @@ import type { SessionResponse } from "@/lib/api/types"
 
 export const authApi = {
   login: (body: { email: string; password: string }) => sessionRequest<SessionResponse>("login", body),
+  google: (idToken: string) => sessionRequest<SessionResponse>("google", { idToken }),
   register: (body: { email: string; password: string; firstName: string; lastName: string }) =>
     sessionRequest<SessionResponse>("register", body),
   logout: () => sessionRequest<void>("logout"),

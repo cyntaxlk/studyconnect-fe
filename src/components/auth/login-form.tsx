@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 
 import { AuthCard } from "@/components/auth/auth-card"
+import { GoogleSignIn, googleSignInEnabled } from "@/components/auth/google-sign-in"
 import { PasswordInput } from "@/components/auth/password-input"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -46,7 +47,9 @@ export function LoginForm() {
 
   const failure = login.error
     ? login.error instanceof ApiError && login.error.status === 401
-      ? "The email or password is wrong."
+      ? googleSignInEnabled
+        ? "The email or password is wrong. If you signed up with Google, continue with Google instead."
+        : "The email or password is wrong."
       : errorMessage(login.error)
     : null
 
@@ -80,6 +83,7 @@ export function LoginForm() {
               </AlertDescription>
             </Alert>
           )}
+          <GoogleSignIn next={next} context="signin" />
           {failure && (
             <Alert variant="destructive">
               <AlertDescription>{failure}</AlertDescription>

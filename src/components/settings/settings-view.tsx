@@ -1,5 +1,6 @@
 "use client"
 
+import { AddPasswordCard } from "@/components/settings/add-password-card"
 import { EmailSettings } from "@/components/settings/email-settings"
 import { PasswordForm } from "@/components/settings/password-form"
 import { ProfileForm } from "@/components/settings/profile-form"
@@ -19,7 +20,11 @@ export function SettingsView() {
       <PageHeader title="Settings" description={`Member since ${formatDate(user.createdAt)}`} />
       <ProfileForm key={user.id} user={user} />
       <EmailSettings user={user} />
-      <PasswordForm />
+      {user.hasPassword ? (
+        <PasswordForm signsInWithGoogle={user.signsInWithGoogle} />
+      ) : (
+        <AddPasswordCard email={user.email} />
+      )}
     </div>
   )
 }

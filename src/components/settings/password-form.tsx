@@ -31,7 +31,7 @@ const schema = z
 
 type Values = z.infer<typeof schema>
 
-export function PasswordForm() {
+export function PasswordForm({ signsInWithGoogle }: { signsInWithGoogle: boolean }) {
   const queryClient = useQueryClient()
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -63,7 +63,10 @@ export function PasswordForm() {
       <form onSubmit={form.handleSubmit((values) => change.mutate(values))} noValidate>
         <CardHeader>
           <CardTitle>Password</CardTitle>
-          <CardDescription>Changing it signs you out on every other device.</CardDescription>
+          <CardDescription>
+            Changing it signs you out on every other device.
+            {signsInWithGoogle && " You can also sign in with Google."}
+          </CardDescription>
         </CardHeader>
         <CardContent className="py-6">
           <FieldGroup>

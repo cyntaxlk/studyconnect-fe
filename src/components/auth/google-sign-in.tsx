@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { FieldSeparator } from "@/components/ui/field"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
+import { useResetOnHide } from "@/hooks/use-reset-on-hide"
 import { authApi } from "@/lib/api/auth"
 import { ApiError, errorMessage } from "@/lib/api/client"
 import { queryKeys } from "@/lib/api/query-keys"
@@ -121,6 +122,9 @@ function GoogleSignInButton({ next, context }: { next: string; context: "signin"
 
   const onCredential = useEffectEvent((response: CredentialResponse) => signIn.mutate(response.credential))
 
+  // The page stays mounted, hidden, after signing in: without this, the button would come back busy after signing out.
+  useResetOnHide(() => signIn.reset())
+
   // Initialised again whenever this page shows: the sign-in and sign-up pages can both stay mounted, and Google keeps
   // one callback per page.
   useEffect(() => {
@@ -167,7 +171,12 @@ function GoogleSignInButton({ next, context }: { next: string; context: "signin"
         </p>
       ) : (
         <div className="relative h-10" aria-busy={busy}>
-          <div ref={buttonRef} className={cn("flex h-10 justify-center", busy && "pointer-events-none opacity-50")} />
+          {/* Google's button is an iframe with a light page. Next to the dark theme's `color-scheme: dark`, the browser
+              would paint it on an opaque white box; a light scheme here keeps it transparent. */}
+          <div
+            ref={buttonRef}
+            className={cn("flex h-10 justify-center scheme-light", busy && "pointer-events-none opacity-50")}
+          />
           {status === "loading" && <Skeleton className="absolute inset-0" />}
           {busy && (
             <div className="absolute inset-0 flex items-center justify-center">

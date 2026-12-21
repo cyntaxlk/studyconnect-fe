@@ -79,7 +79,9 @@ src/
 
 ### UI
 
-- Clean and minimal: neutral surfaces, one indigo accent (`--primary`), borders over shadows, generous whitespace, `max-w-6xl` content column. Light and dark themes both work.
+- Clean, with some colour: neutral surfaces, the indigo accent (`--primary`) and the brand gradient (indigo → `--brand-violet` → `--brand-pink`: `bg-brand-gradient`, `text-brand-gradient`, `shadow-glow` in `globals.css`). Soft shadows on cards, a lift on hover for clickable cards, generous whitespace, a `max-w-7xl` content column (`px-4 sm:px-6 lg:px-8`). Light and dark themes both work.
+- Icons: every nav item and page title has one (`PageHeader`'s `icon`, shown on an `IconTile`). Messages sits on the right of the header with the notifications, not among the tabs.
+- Motion only behind `motion-safe:` (`animate-fade-up`, `animate-float`, `animate-blob`, `animate-gradient-pan`), so reduced motion turns it off.
 - Mobile first. Every page works at 360 px wide: stack on small screens, the header collapses into a sheet below `lg`.
 - Statuses are shown with `StatusBadge` and the tones in `src/lib/labels.ts`; enum labels come from there too, never inline.
 - People are shown with `UserLink` / `UserAvatar`; money with `formatMoney`; dates with the helpers in `src/lib/format.ts`.
@@ -89,6 +91,7 @@ src/
 ### Configuration
 
 - `STUDYCONNECT_API_URL`: the API's address, server side only. Copy `.env.example` to `.env.local`. `.env*` files are git-ignored except the example. In production it has no default: Netlify reads it from the project's environment variables (not `netlify.toml`, whose variables reach the build only).
+- `NEXT_PUBLIC_SITE_URL`: the app's public address, for absolute URLs in link previews and the sitemap (`src/lib/site.ts`); Netlify's build `URL` is the fallback. Icons are files in `src/app` (`favicon.ico`, `icon.svg`, `apple-icon.png`) and `public/icons` (manifest); the preview image is `src/app/opengraph-image.jpg` (1200×630, kept small as a JPEG for WhatsApp). Signed-in pages and one-off auth pages are `noindex`.
 - `NEXT_PUBLIC_GOOGLE_CLIENT_ID`: the web app's Google OAuth client ID, public and inlined at build time (Netlify needs it in the Builds scope). Empty hides the Google button. The API's `Google:ClientIds` must hold the same ID, and Google Cloud must list every origin the app runs at (no wildcards, so Deploy Previews only if added one by one).
 - Deploys: Netlify builds `main` for production and every pull request as a Deploy Preview; GitHub Actions (`.github/workflows/ci.yml`) runs format, lint, types and build on every pull request. Setup is in README.md.
 - The API must allow this app's origin only for direct file uploads to storage (S3 CORS); API calls are same-origin through the proxy, so the API's CORS list does not matter for them.

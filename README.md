@@ -52,12 +52,19 @@ In the API's `appsettings.Local.json`, point `WebApp:BaseUrl` at `http://localho
 
 ## Configuration
 
-| Variable                       | Default                                     | What                                                                                                                                                            |
-| ------------------------------ | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `STUDYCONNECT_API_URL`         | `http://localhost:5080` in development only | The API's address. Read on the server only; the browser only talks to this app.                                                                                 |
-| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | empty (no Google button)                    | The web app's OAuth client ID, for "Continue with Google". Not secret. Inlined into the browser bundle when the app is built, so changing it takes a new build. |
+| Variable                       | Default                                             | What                                                                                                                                                            |
+| ------------------------------ | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `STUDYCONNECT_API_URL`         | `http://localhost:5080` in development only         | The API's address. Read on the server only; the browser only talks to this app.                                                                                 |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | empty (no Google button)                            | The web app's OAuth client ID, for "Continue with Google". Not secret. Inlined into the browser bundle when the app is built, so changing it takes a new build. |
+| `NEXT_PUBLIC_SITE_URL`         | Netlify's build `URL`, else `http://localhost:3000` | The app's public address (`https://…`, no trailing slash), for the absolute links in link previews and the sitemap. Set it once a custom domain is in use.      |
 
 A production server without `STUDYCONNECT_API_URL` answers every API call with 503 and logs why. Deployed, serve the app over HTTPS (session cookies are `Secure` in production), and add its origin to the delivery-file bucket's CORS rule so browsers can upload to it.
+
+### Link previews and icons
+
+Shared links (WhatsApp, Facebook, Instagram, LinkedIn, X) show the title, description and the 1200×630 image `src/app/opengraph-image.jpg` (a JPEG, so it stays well under the roughly 300 KB WhatsApp shows; its alt text is in `opengraph-image.alt.txt`). The icons are `src/app/favicon.ico`, `icon.svg` and `apple-icon.png`, plus `public/icons` for the web app manifest. `robots.txt` and `sitemap.xml` list the public pages only; signed-in pages are `noindex`.
+
+After a deploy, check a link with [Facebook's Sharing Debugger](https://developers.facebook.com/tools/debug/); **Scrape Again** refreshes Facebook's copy. Apps keep their own cached previews for a while (WhatsApp especially), so a changed preview may first show on a link they have not seen, such as one with `?v=2` added.
 
 ### Sign-in with Google
 

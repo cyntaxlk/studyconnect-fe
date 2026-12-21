@@ -6,7 +6,7 @@ Next.js 16 (App Router) and TypeScript, styled with Tailwind CSS v4 and shadcn/u
 
 ## What it does
 
-- **Accounts:** sign up, email verification, sign in, password reset, profile and email settings, unsubscribe links.
+- **Accounts:** sign up, email verification, sign in (with a password or with Google), password reset, profile and email settings, unsubscribe links.
 - **Tasks:** browse and search the marketplace; post, draft, publish, edit, cancel and delete your own.
 - **Proposals:** send, edit and withdraw them; requesters accept or decline. Accepting starts a contract.
 - **Contracts:** deliver work with files (uploaded straight to storage), approve or request changes, cancel.
@@ -20,7 +20,7 @@ Next.js 16 (App Router) and TypeScript, styled with Tailwind CSS v4 and shadcn/u
 
 The browser never holds a token. Next.js route handlers act as a backend for the front end:
 
-- `/api/session/*` signs in, signs up, refreshes, changes the password and signs out. It keeps the API's access and refresh tokens in httpOnly cookies and answers with the user only.
+- `/api/session/*` signs in (with a password, or with the ID token Google's button hands over), signs up, refreshes, changes the password and signs out. It keeps the API's access and refresh tokens in httpOnly cookies and answers with the user only.
 - `/api/proxy/*` forwards every other call to the API (`/api/proxy/tasks` → `{API}/api/tasks`) with the access token as a bearer token.
 - When the access token runs out, the browser refreshes once and retries. Refreshes never overlap, across tabs too, because the API ends a session whose refresh token is used twice.
 - Delivery files go straight from the browser to storage (S3) with the presigned form the API hands out, and come back through 5-minute download links.
@@ -52,11 +52,21 @@ In the API's `appsettings.Local.json`, point `WebApp:BaseUrl` at `http://localho
 
 ## Configuration
 
-| Variable               | Default                                     | What                                                                            |
-| ---------------------- | ------------------------------------------- | ------------------------------------------------------------------------------- |
-| `STUDYCONNECT_API_URL` | `http://localhost:5080` in development only | The API's address. Read on the server only; the browser only talks to this app. |
+| Variable                       | Default                                     | What                                                                                                                                                            |
+| ------------------------------ | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `STUDYCONNECT_API_URL`         | `http://localhost:5080` in development only | The API's address. Read on the server only; the browser only talks to this app.                                                                                 |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | empty (no Google button)                    | The web app's OAuth client ID, for "Continue with Google". Not secret. Inlined into the browser bundle when the app is built, so changing it takes a new build. |
 
 A production server without `STUDYCONNECT_API_URL` answers every API call with 503 and logs why. Deployed, serve the app over HTTPS (session cookies are `Secure` in production), and add its origin to the delivery-file bucket's CORS rule so browsers can upload to it.
+
+### Sign-in with Google
+
+The sign-in and sign-up pages show Google's button (Google Identity Services). It hands the page an ID token, `/api/session/google` trades it with the API (`POST /api/auth/google`) for the API's own session, and the tokens go into the same httpOnly cookies as a password sign-in. The first time, the API makes the account, with its email already verified and no password; Settings then offers to email a link to set one. An address that already has an account is refused: each account signs in the way it was made.
+
+1. In Google Cloud, set up the OAuth client as the API's README describes (**Sign-in with Google**). Under **Authorized JavaScript origins**, add every address this app runs at: `http://localhost` and `http://localhost:3000` for development, and the production address. No redirect URI is needed.
+2. Give its client ID to both sides: `NEXT_PUBLIC_GOOGLE_CLIENT_ID` here (in `.env.local`, and in Netlify), and `Google__ClientIds__0` on the API. With either missing, there is no button, or the API answers that Google sign-in is not available.
+
+Google does not accept wildcard origins, so the button only works on a Deploy Preview whose address is added to the client.
 
 ## CI and deploys
 
@@ -71,12 +81,13 @@ A production server without `STUDYCONNECT_API_URL` answers every API call with 5
 One-time setup:
 
 1. In Netlify: **Add new project > Import an existing project > GitHub**, authorise the Netlify app on the `cyntaxlk` organisation (this repository is enough), and pick `studyconnect-fe`. Netlify reads the build command and Node version from `netlify.toml` and applies its Next.js adapter itself; leave the publish directory empty.
-2. Before the first deploy, **Project configuration > Environment variables > Add a variable**: `STUDYCONNECT_API_URL` = the API's HTTPS address (its CloudFront URL, no trailing slash), for all scopes and deploy contexts. It must be set here, not in `netlify.toml`: variables in that file reach the build only, not the functions that run the server code.
+2. Before the first deploy, **Project configuration > Environment variables > Add a variable**: `STUDYCONNECT_API_URL` = the API's HTTPS address (its CloudFront URL, no trailing slash), for all scopes and deploy contexts. It must be set here, not in `netlify.toml`: variables in that file reach the build only, not the functions that run the server code. For sign-in with Google, add `NEXT_PUBLIC_GOOGLE_CLIENT_ID` the same way (it needs at least the Builds scope, since it is read at build time).
 3. **Project configuration > Build & deploy > Continuous deployment > Branches and deploy contexts**: production branch `main`, Deploy Previews on for pull requests. Branch deploys can stay off.
 4. Optionally, a custom domain under **Domain management**. Netlify serves HTTPS on its own.
 
 Then, on the API's side:
 
 - Set `WebApp__BaseUrl` to this app's production address (`https://<project>.netlify.app` or the custom domain), so emailed links open it.
+- For sign-in with Google, add the same address to the OAuth client's **Authorized JavaScript origins** in Google Cloud.
 - Add the same origin to the delivery-file bucket's CORS rule. Deploy Previews have their own origins (`https://deploy-preview-<n>--<project>.netlify.app`): add a pattern for them only if uploads should work there.
 - Deploy Previews use the same API, and so the production data, unless their deploy context gets another `STUDYCONNECT_API_URL`.

@@ -1,7 +1,7 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import { PlusIcon, SearchIcon } from "lucide-react"
+import { ClipboardListIcon, FileSignatureIcon, PlusIcon, SearchIcon, SendIcon, SparklesIcon } from "lucide-react"
 import Link from "next/link"
 
 import { ContractCard } from "@/components/contracts/contract-card"
@@ -66,6 +66,7 @@ export function Dashboard() {
   return (
     <div className="space-y-8">
       <PageHeader
+        icon={SparklesIcon}
         // The greeting needs the browser's clock; the user loads in the browser only, so the prerendered HTML never has it.
         title={user ? `${greeting()}, ${user.firstName}` : "Dashboard"}
         description="Here's what's happening with your work."
@@ -89,18 +90,21 @@ export function Dashboard() {
         <StatCard
           href="/my-tasks?status=Open"
           label="Open tasks"
+          icon={ClipboardListIcon}
           value={openTasks.data?.totalRecords}
           hint="Posted and taking proposals"
         />
         <StatCard
           href="/proposals?status=Pending"
           label="Pending proposals"
+          icon={SendIcon}
           value={pendingProposals.data?.totalRecords}
           hint="Offers you sent, awaiting an answer"
         />
         <StatCard
           href="/contracts"
           label="Contracts in progress"
+          icon={FileSignatureIcon}
           value={runningCount}
           hint="Active or awaiting approval"
         />

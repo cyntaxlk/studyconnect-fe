@@ -11,7 +11,14 @@ import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/session-cookies"
  */
 
 /** API endpoints that answer with tokens: only the session routes may call them, so tokens never reach page scripts. */
-const BLOCKED = new Set(["auth/login", "auth/register", "auth/refresh", "auth/logout", "auth/change-password"])
+const BLOCKED = new Set([
+  "auth/login",
+  "auth/google",
+  "auth/register",
+  "auth/refresh",
+  "auth/logout",
+  "auth/change-password",
+])
 
 async function forward(request: NextRequest, ctx: RouteContext<"/api/proxy/[...path]">) {
   const { path } = await ctx.params

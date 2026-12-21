@@ -102,6 +102,11 @@ export interface ProblemDetails {
 
 // ---------- Users and auth ----------
 
+/**
+ * The signed-in user's own account. Without `hasPassword` (an account made by signing in with Google) it signs in with
+ * Google, and gets a password through Forgot password, not Change password. `signsInWithGoogle` says whether a Google
+ * account is linked.
+ */
 export interface User {
   id: Guid
   email: string
@@ -112,6 +117,8 @@ export interface User {
   bio: string | null
   role: UserRole
   createdAt: IsoDateTime
+  hasPassword: boolean
+  signsInWithGoogle: boolean
 }
 
 export interface RatingSummary {

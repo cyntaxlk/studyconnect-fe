@@ -8,11 +8,13 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 
 import { AuthCard } from "@/components/auth/auth-card"
+import { GoogleSignIn } from "@/components/auth/google-sign-in"
 import { PasswordInput } from "@/components/auth/password-input"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
+import { useResetOnHide } from "@/hooks/use-reset-on-hide"
 import { authApi } from "@/lib/api/auth"
 import { queryKeys } from "@/lib/api/query-keys"
 import { handleFormError } from "@/lib/forms"
@@ -48,6 +50,12 @@ export function RegisterForm() {
     onError: (error) => handleFormError(error, form.setError, ["firstName", "lastName", "email", "password"]),
   })
 
+  // Kept mounted but hidden after signing up: clear it, so it does not come back busy and filled in.
+  useResetOnHide(() => {
+    register.reset()
+    form.reset()
+  })
+
   const errors = form.formState.errors
   const busy = register.isPending || register.isSuccess
 
@@ -66,6 +74,7 @@ export function RegisterForm() {
     >
       <form onSubmit={form.handleSubmit((values) => register.mutate(values))} noValidate>
         <FieldGroup>
+          <GoogleSignIn next={next} context="signup" />
           <div className="grid gap-4 sm:grid-cols-2">
             <Field data-invalid={!!errors.firstName}>
               <FieldLabel htmlFor="firstName">First name</FieldLabel>

@@ -8,12 +8,14 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 
 import { AuthCard } from "@/components/auth/auth-card"
+import { GoogleSignIn, googleSignInEnabled } from "@/components/auth/google-sign-in"
 import { PasswordInput } from "@/components/auth/password-input"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
+import { useResetOnHide } from "@/hooks/use-reset-on-hide"
 import { authApi } from "@/lib/api/auth"
 import { ApiError, errorMessage } from "@/lib/api/client"
 import { queryKeys } from "@/lib/api/query-keys"
@@ -44,9 +46,18 @@ export function LoginForm() {
     },
   })
 
+  // The page stays mounted, hidden, after signing in. Clear it then: otherwise, after signing out, the form comes back
+  // still "signing in" (button disabled) and with the password filled in.
+  useResetOnHide(() => {
+    login.reset()
+    form.reset()
+  })
+
   const failure = login.error
     ? login.error instanceof ApiError && login.error.status === 401
-      ? "The email or password is wrong."
+      ? googleSignInEnabled
+        ? "The email or password is wrong. If you signed up with Google, continue with Google instead."
+        : "The email or password is wrong."
       : errorMessage(login.error)
     : null
 
@@ -80,6 +91,7 @@ export function LoginForm() {
               </AlertDescription>
             </Alert>
           )}
+          <GoogleSignIn next={next} context="signin" />
           {failure && (
             <Alert variant="destructive">
               <AlertDescription>{failure}</AlertDescription>

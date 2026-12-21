@@ -34,6 +34,7 @@ export function MyTasks() {
   return (
     <div className="space-y-6">
       <PageHeader
+        icon={ClipboardListIcon}
         title="My tasks"
         description="Tasks you posted, drafts included."
         actions={
@@ -75,7 +76,7 @@ export function MyTasks() {
         />
       ) : (
         <>
-          <div className="grid gap-3" aria-busy={isFetching}>
+          <div className="grid gap-3 xl:grid-cols-2" aria-busy={isFetching}>
             {data.records.map((task) => (
               <TaskCard key={task.id} task={task} showStatus />
             ))}

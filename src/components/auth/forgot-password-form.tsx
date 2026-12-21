@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
+import { useResetOnHide } from "@/hooks/use-reset-on-hide"
 import { authApi } from "@/lib/api/auth"
 import { handleFormError } from "@/lib/forms"
 import { emailSchema } from "@/lib/validation"
@@ -25,6 +26,12 @@ export function ForgotPasswordForm() {
     mutationFn: (values: Values) => authApi.forgotPassword(values.email),
     meta: { toastError: false },
     onError: (error) => handleFormError(error, form.setError, ["email"]),
+  })
+
+  // Kept mounted but hidden: start over next time rather than showing the last "Check your email".
+  useResetOnHide(() => {
+    request.reset()
+    form.reset()
   })
 
   const footer = (

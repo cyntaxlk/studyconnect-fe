@@ -49,7 +49,7 @@ export function ReportQueue() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Reports" description="Act on the target first, then resolve the report." />
+      <PageHeader icon={FlagIcon} title="Reports" description="Act on the target first, then resolve the report." />
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <Tabs value={status} onValueChange={(value) => url.set({ status: value === "Open" ? null : value })}>
           <TabsList>

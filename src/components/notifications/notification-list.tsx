@@ -8,10 +8,10 @@ import {
   FlagIcon,
   HandshakeIcon,
   InboxIcon,
+  type LucideIcon,
   MessageSquareWarningIcon,
   PackageIcon,
   ShieldAlertIcon,
-  type LucideIcon,
 } from "lucide-react"
 import Link from "next/link"
 
@@ -73,8 +73,9 @@ export function NotificationList() {
   const markAll = useMutation({ mutationFn: notificationsApi.markAllRead, onSuccess: refresh })
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
+        icon={BellIcon}
         title="Notifications"
         description="Things that need you: new proposals, accepted offers, deliveries and moderators' decisions."
         actions={

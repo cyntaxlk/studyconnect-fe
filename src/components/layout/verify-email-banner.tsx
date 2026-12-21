@@ -21,7 +21,7 @@ export function VerifyEmailBanner() {
 
   return (
     <div className="border-b bg-warning/10">
-      <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-2.5 text-sm sm:flex-row sm:items-center sm:justify-between">
+      <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-2.5 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
         <p className="flex items-center gap-2">
           <MailWarningIcon className="size-4 shrink-0" />
           <span>

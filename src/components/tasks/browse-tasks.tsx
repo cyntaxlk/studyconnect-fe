@@ -50,7 +50,7 @@ export function BrowseTasks() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Find work" description="Open tasks you can send a proposal on." />
+      <PageHeader icon={SearchIcon} title="Find work" description="Open tasks you can send a proposal on." />
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <InputGroup className="sm:flex-1">
@@ -134,7 +134,7 @@ export function BrowseTasks() {
           <p className="text-sm text-muted-foreground">
             {data.totalRecords} open {data.totalRecords === 1 ? "task" : "tasks"}
           </p>
-          <div className="grid gap-3" aria-busy={isFetching}>
+          <div className="grid gap-3 xl:grid-cols-2" aria-busy={isFetching}>
             {data.records.map((task) => (
               <TaskCard key={task.id} task={task} />
             ))}

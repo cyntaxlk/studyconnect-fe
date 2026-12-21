@@ -1,5 +1,6 @@
 "use client"
 
+import { PenLineIcon } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
 
 import { PageHeader } from "@/components/shared/page-header"
@@ -35,8 +36,9 @@ export function EditTask({ taskId }: { taskId: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
+        icon={PenLineIcon}
         title="Edit task"
         description={task.status === "Open" ? "People who already sent proposals will see the changes." : undefined}
       />

@@ -1,5 +1,6 @@
 "use client"
 
+import { SettingsIcon } from "lucide-react"
 import { AddPasswordCard } from "@/components/settings/add-password-card"
 import { EmailSettings } from "@/components/settings/email-settings"
 import { PasswordForm } from "@/components/settings/password-form"
@@ -16,8 +17,8 @@ export function SettingsView() {
   if (error || !user) return <ErrorState error={error} onRetry={refetch} />
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <PageHeader title="Settings" description={`Member since ${formatDate(user.createdAt)}`} />
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader icon={SettingsIcon} title="Settings" description={`Member since ${formatDate(user.createdAt)}`} />
       <ProfileForm key={user.id} user={user} />
       <EmailSettings user={user} />
       {user.hasPassword ? (

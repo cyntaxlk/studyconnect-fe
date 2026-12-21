@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
+import { useResetOnHide } from "@/hooks/use-reset-on-hide"
 import { authApi } from "@/lib/api/auth"
 import { queryKeys } from "@/lib/api/query-keys"
 import { handleFormError } from "@/lib/forms"
@@ -47,6 +48,12 @@ export function RegisterForm() {
       router.refresh()
     },
     onError: (error) => handleFormError(error, form.setError, ["firstName", "lastName", "email", "password"]),
+  })
+
+  // Kept mounted but hidden after signing up: clear it, so it does not come back busy and filled in.
+  useResetOnHide(() => {
+    register.reset()
+    form.reset()
   })
 
   const errors = form.formState.errors

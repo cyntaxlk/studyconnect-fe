@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
+import { useResetOnHide } from "@/hooks/use-reset-on-hide"
 import { authApi } from "@/lib/api/auth"
 import { ApiError, errorMessage } from "@/lib/api/client"
 import { queryKeys } from "@/lib/api/query-keys"
@@ -43,6 +44,13 @@ export function LoginForm() {
       router.replace(next)
       router.refresh()
     },
+  })
+
+  // The page stays mounted, hidden, after signing in. Clear it then: otherwise, after signing out, the form comes back
+  // still "signing in" (button disabled) and with the password filled in.
+  useResetOnHide(() => {
+    login.reset()
+    form.reset()
   })
 
   const failure = login.error

@@ -46,7 +46,7 @@ export function AdminUsers() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Users" description="Every account, newest first." />
+      <PageHeader icon={UsersIcon} title="Users" description="Every account, newest first." />
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <InputGroup className="sm:flex-1">
           <InputGroupAddon>

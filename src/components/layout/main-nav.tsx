@@ -3,35 +3,33 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
-import { CountBadge } from "@/components/layout/count-badge"
-import { isActive, NAV_ITEMS } from "@/components/layout/nav-items"
-import { useUnreadMessageCount } from "@/hooks/use-unread-counts"
+import { isActive, NAV_ITEMS, type NavItem } from "@/components/layout/nav-items"
 import { cn } from "@/lib/utils"
+
+const tabClass =
+  "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground [&_svg]:size-4"
+
+function Tab({ item, active }: { item: NavItem; active?: boolean }) {
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className={cn(tabClass, active && "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary")}
+    >
+      <item.icon aria-hidden />
+      {item.label}
+    </Link>
+  )
+}
 
 /** The desktop navigation. Reads the path, so it renders inside <Suspense> (see AppHeader). */
 export function MainNav() {
   const pathname = usePathname()
-  const { data: unreadMessages } = useUnreadMessageCount()
-
   return (
     <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
-      {NAV_ITEMS.map((item) => {
-        const active = isActive(pathname, item.href)
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-              active && "bg-muted text-foreground",
-            )}
-          >
-            {item.label}
-            {item.badge === "messages" && <CountBadge count={unreadMessages} />}
-          </Link>
-        )
-      })}
+      {NAV_ITEMS.map((item) => (
+        <Tab key={item.href} item={item} active={isActive(pathname, item.href)} />
+      ))}
     </nav>
   )
 }
@@ -41,13 +39,7 @@ export function MainNavFallback() {
   return (
     <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
       {NAV_ITEMS.map((item) => (
-        <Link
-          key={item.href}
-          href={item.href}
-          className="inline-flex h-8 items-center rounded-md px-2.5 text-sm font-medium text-muted-foreground"
-        >
-          {item.label}
-        </Link>
+        <Tab key={item.href} item={item} />
       ))}
     </nav>
   )

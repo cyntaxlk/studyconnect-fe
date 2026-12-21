@@ -13,11 +13,11 @@ export function TaskCard({ task, showStatus }: { task: TaskListItem; showStatus?
   return (
     <Link
       href={`/tasks/${task.id}`}
-      className="group block rounded-xl border bg-card p-4 transition-colors hover:border-foreground/20 hover:bg-muted/30 sm:p-5"
+      className="group block rounded-xl border bg-card p-4 shadow-xs transition-all duration-200 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/10 motion-safe:hover:-translate-y-0.5 sm:p-5"
     >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
-          <h3 className="font-medium text-pretty group-hover:underline group-hover:underline-offset-4">{task.title}</h3>
+          <h3 className="font-medium text-pretty transition-colors group-hover:text-primary">{task.title}</h3>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <TagIcon className="size-3" /> {task.category.name}

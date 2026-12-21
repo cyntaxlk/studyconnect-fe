@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation"
 import { useState } from "react"
 
 import { CountBadge } from "@/components/layout/count-badge"
-import { isActive, NAV_ITEMS } from "@/components/layout/nav-items"
+import { isActive, MESSAGES_ITEM, NAV_ITEMS } from "@/components/layout/nav-items"
 import { Logo } from "@/components/shared/logo"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
@@ -26,7 +26,7 @@ export function MobileNav() {
   const linkClass = (active: boolean) =>
     cn(
       "flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
-      active && "bg-muted text-foreground",
+      active && "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary",
     )
 
   return (
@@ -50,7 +50,7 @@ export function MobileNav() {
               <PlusIcon /> Post a task
             </Link>
           </Button>
-          {NAV_ITEMS.map((item) => {
+          {[...NAV_ITEMS, MESSAGES_ITEM].map((item) => {
             const active = isActive(pathname, item.href)
             return (
               <Link

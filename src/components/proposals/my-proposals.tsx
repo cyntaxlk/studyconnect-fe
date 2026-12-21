@@ -29,7 +29,7 @@ export function MyProposals() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Proposals" description="Offers you sent on other people's tasks." />
+      <PageHeader icon={BriefcaseIcon} title="Proposals" description="Offers you sent on other people's tasks." />
       <div className="-mx-4 overflow-x-auto px-4">
         <Tabs value={status ?? "all"} onValueChange={(value) => url.set({ status: value === "all" ? null : value })}>
           <TabsList>

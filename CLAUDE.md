@@ -30,7 +30,7 @@ src/
     page.tsx               landing (public)
     (auth)/                sign in, sign up, password reset, email verification, unsubscribe
     (app)/                 everything signed in: header, verify-email banner, centred column
-    api/session/*          BFF routes that hold the tokens (login, register, refresh, logout, change-password)
+    api/session/*          BFF routes that hold the tokens (login, google, register, refresh, logout, change-password)
     api/proxy/[...path]    same-origin gateway to the API, adds the bearer token
   components/
     ui/                    shadcn components; regenerate rather than hand-edit where possible
@@ -48,7 +48,8 @@ src/
 
 ### Auth and the API
 
-- **Tokens never reach page scripts.** The session routes keep the access and refresh tokens in httpOnly, SameSite=Lax cookies (`sc_at`, `sc_rt`) and answer with the user only. The proxy refuses the API's token endpoints (`auth/login`, `register`, `refresh`, `logout`, `change-password`).
+- **Tokens never reach page scripts.** The session routes keep the access and refresh tokens in httpOnly, SameSite=Lax cookies (`sc_at`, `sc_rt`) and answer with the user only. The proxy refuses the API's token endpoints (`auth/login`, `google`, `register`, `refresh`, `logout`, `change-password`).
+- Sign-in with Google: `GoogleSignIn` (`src/components/auth/google-sign-in.tsx`) loads Google Identity Services, and the button's ID token goes to `/api/session/google`, which trades it with the API's `auth/google` like a password sign-in. No redirect flow and no client secret. Each account signs in the way it was made: the API answers 409 to Google for an address that has a password account, and the reverse. An account made with Google has no password (`user.hasPassword` false): Settings offers a Forgot-password link instead of Change password.
 - Every API call from the browser goes through `api()` in `src/lib/api/client.ts` to `/api/proxy/...`. Never call the API's origin from the browser, and never read `STUDYCONNECT_API_URL` outside `src/lib/server`.
 - The API rotates refresh tokens and treats a reused one as theft (it ends the session). So refreshes never overlap: `refreshSession()` shares one promise per tab and takes a Web Lock across tabs, and the refresh route does nothing when the access cookie is still there. Never add another place that refreshes.
 - The access cookie expires 30 s before the token. The proxy answers 401 without calling the API when it is gone but the refresh cookie is not; the client refreshes and retries once. A second 401, or a 403 "This account is suspended", signs the browser out (`onSignedOut` in `QueryProvider`).
@@ -78,7 +79,9 @@ src/
 
 ### UI
 
-- Clean and minimal: neutral surfaces, one indigo accent (`--primary`), borders over shadows, generous whitespace, `max-w-6xl` content column. Light and dark themes both work.
+- Clean, with some colour: neutral surfaces, the indigo accent (`--primary`) and the brand gradient (indigo → `--brand-violet` → `--brand-pink`: `bg-brand-gradient`, `text-brand-gradient`, `shadow-glow` in `globals.css`). Soft shadows on cards, a lift on hover for clickable cards, generous whitespace, a `max-w-7xl` content column (`px-4 sm:px-6 lg:px-8`). Light and dark themes both work.
+- Icons: every nav item and page title has one (`PageHeader`'s `icon`, shown on an `IconTile`). Messages sits on the right of the header with the notifications, not among the tabs.
+- Motion only behind `motion-safe:` (`animate-fade-up`, `animate-float`, `animate-blob`, `animate-gradient-pan`), so reduced motion turns it off.
 - Mobile first. Every page works at 360 px wide: stack on small screens, the header collapses into a sheet below `lg`.
 - Statuses are shown with `StatusBadge` and the tones in `src/lib/labels.ts`; enum labels come from there too, never inline.
 - People are shown with `UserLink` / `UserAvatar`; money with `formatMoney`; dates with the helpers in `src/lib/format.ts`.
@@ -88,6 +91,8 @@ src/
 ### Configuration
 
 - `STUDYCONNECT_API_URL`: the API's address, server side only. Copy `.env.example` to `.env.local`. `.env*` files are git-ignored except the example. In production it has no default: Netlify reads it from the project's environment variables (not `netlify.toml`, whose variables reach the build only).
+- `NEXT_PUBLIC_SITE_URL`: the app's public address, for absolute URLs in link previews and the sitemap (`src/lib/site.ts`); Netlify's build `URL` is the fallback. Icons are files in `src/app` (`favicon.ico`, `icon.svg`, `apple-icon.png`) and `public/icons` (manifest); the preview image is `src/app/opengraph-image.jpg` (1200×630, kept small as a JPEG for WhatsApp). Signed-in pages and one-off auth pages are `noindex`.
+- `NEXT_PUBLIC_GOOGLE_CLIENT_ID`: the web app's Google OAuth client ID, public and inlined at build time (Netlify needs it in the Builds scope). Empty hides the Google button. The API's `Google:ClientIds` must hold the same ID, and Google Cloud must list every origin the app runs at (no wildcards, so Deploy Previews only if added one by one).
 - Deploys: Netlify builds `main` for production and every pull request as a Deploy Preview; GitHub Actions (`.github/workflows/ci.yml`) runs format, lint, types and build on every pull request. Setup is in README.md.
 - The API must allow this app's origin only for direct file uploads to storage (S3 CORS); API calls are same-origin through the proxy, so the API's CORS list does not matter for them.
 - The API's `WebApp:BaseUrl` must point at this app, so emailed links (`/verify-email`, `/reset-password`, `/notifications`, `/unsubscribe`) land here.

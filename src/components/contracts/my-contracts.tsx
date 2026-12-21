@@ -33,7 +33,11 @@ export function MyContracts() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Contracts" description="Work agreed on accepted proposals, from both sides." />
+      <PageHeader
+        icon={FileSignatureIcon}
+        title="Contracts"
+        description="Work agreed on accepted proposals, from both sides."
+      />
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <Tabs value={role ?? "all"} onValueChange={(value) => url.set({ role: value === "all" ? null : value })}>
           <TabsList>

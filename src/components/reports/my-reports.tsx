@@ -44,8 +44,12 @@ export function MyReports() {
   })
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader title="My reports" description="What you reported and disputed, and what came of it." />
+    <div className="mx-auto max-w-4xl space-y-6">
+      <PageHeader
+        icon={FlagIcon}
+        title="My reports"
+        description="What you reported and disputed, and what came of it."
+      />
       {isPending ? (
         <ListSkeleton />
       ) : error ? (

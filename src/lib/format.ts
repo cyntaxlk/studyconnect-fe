@@ -4,8 +4,11 @@ import type { UserSummary } from "@/lib/api/types"
 
 const moneyFormatters = new Map<string, Intl.NumberFormat>()
 
-/** An amount in its currency, such as $1,250.00. Falls back to "1250.00 XYZ" for a code the browser does not know. */
-export function formatMoney(amount: number, currency = "USD"): string {
+/**
+ * An amount in its currency, such as LKR 4,500.00, in rupees when no currency is given. Falls back to "1250.00 XYZ" for
+ * a code the browser does not know.
+ */
+export function formatMoney(amount: number, currency = "LKR"): string {
   const code = currency.toUpperCase()
   let formatter = moneyFormatters.get(code)
   if (!formatter) {

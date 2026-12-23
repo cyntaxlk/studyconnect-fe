@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
@@ -22,18 +23,18 @@ import { useCurrentUser } from "@/hooks/use-current-user"
 import { queryKeys } from "@/lib/api/query-keys"
 import { tasksApi } from "@/lib/api/tasks"
 import type { Task, TaskFields } from "@/lib/api/types"
-import { fromDateTimeLocalValue, toDateTimeLocalValue } from "@/lib/format"
+import { formatMoney, fromDateTimeLocalValue, toDateTimeLocalValue } from "@/lib/format"
 import { handleFormError } from "@/lib/forms"
 import { LIMITS, longText, moneySchema } from "@/lib/validation"
 
-const CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "INR", "LKR", "SGD"]
+/** Tasks are priced in Sri Lankan rupees only: the API refuses any other currency. */
+const CURRENCY = "LKR"
 
 const schema = z.object({
   title: longText(LIMITS.taskTitleMin, LIMITS.taskTitleMax, "Give the task a title."),
   categoryId: z.string().min(1, "Choose a category."),
   description: longText(LIMITS.taskDescriptionMin, LIMITS.taskDescriptionMax, "Describe the task."),
   budget: moneySchema,
-  currency: z.string().regex(/^[A-Za-z]{3}$/, "Use a three-letter currency code."),
   deadline: z
     .string()
     .min(1, "Choose a deadline.")
@@ -48,12 +49,20 @@ function toRequest(values: Values): TaskFields {
     categoryId: values.categoryId,
     description: values.description.trim(),
     budget: Number(values.budget),
-    currency: values.currency.toUpperCase(),
+    currency: CURRENCY,
     deadline: fromDateTimeLocalValue(values.deadline),
   }
 }
 
-const FIELD_MAP = ["title", "categoryId", "description", "budget", "currency", "deadline"] as const
+/** The API's field names onto the form's. The currency has no field of its own, so its error shows under the budget. */
+const FIELD_MAP = {
+  title: "title",
+  categoryId: "categoryId",
+  description: "description",
+  budget: "budget",
+  currency: "budget",
+  deadline: "deadline",
+} as const
 
 /** Creates a task (as a draft or published at once) or edits one that is still a draft or open. */
 export function TaskForm({ task }: { task?: Task }) {
@@ -62,6 +71,8 @@ export function TaskForm({ task }: { task?: Task }) {
   const { data: categories } = useCategories()
   const { data: user } = useCurrentUser()
   const editing = !!task
+  /** A task priced before rupees became the only currency: saving it moves it to LKR, at an amount entered again. */
+  const oldCurrency = task && task.currency.toUpperCase() !== CURRENCY ? task.currency.toUpperCase() : null
 
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -70,11 +81,10 @@ export function TaskForm({ task }: { task?: Task }) {
           title: task.title,
           categoryId: task.category.id,
           description: task.description,
-          budget: task.budget.toFixed(2),
-          currency: task.currency,
+          budget: oldCurrency ? "" : task.budget.toFixed(2),
           deadline: toDateTimeLocalValue(task.deadline),
         }
-      : { title: "", categoryId: "", description: "", budget: "", currency: "USD", deadline: "" },
+      : { title: "", categoryId: "", description: "", budget: "", deadline: "" },
   })
 
   const onSaved = (saved: Task, message: string) => {
@@ -173,43 +183,36 @@ export function TaskForm({ task }: { task?: Task }) {
               </div>
             </Field>
 
-            <div className="grid gap-4 sm:grid-cols-[1fr_7rem_1fr]">
+            {oldCurrency && task && (
+              <Alert>
+                <InfoIcon />
+                <AlertDescription>
+                  This task is priced at {formatMoney(task.budget, oldCurrency)}. Tasks are now priced in Sri Lankan
+                  rupees only, so enter its budget again in LKR.
+                </AlertDescription>
+              </Alert>
+            )}
+
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field data-invalid={!!errors.budget}>
-                <FieldLabel htmlFor="budget">Budget</FieldLabel>
-                <Input
-                  id="budget"
-                  inputMode="decimal"
-                  placeholder="50.00"
-                  aria-invalid={!!errors.budget}
-                  {...form.register("budget")}
-                />
+                <FieldLabel htmlFor="budget">Budget (LKR)</FieldLabel>
+                <InputGroup>
+                  <InputGroupAddon>
+                    <InputGroupText>Rs</InputGroupText>
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    id="budget"
+                    inputMode="decimal"
+                    placeholder="5000.00"
+                    aria-invalid={!!errors.budget}
+                    {...form.register("budget")}
+                  />
+                </InputGroup>
                 {errors.budget ? (
                   <FieldError errors={[errors.budget]} />
                 ) : (
-                  <FieldDescription>A fixed price for the whole task.</FieldDescription>
+                  <FieldDescription>A fixed price for the whole task, in Sri Lankan rupees.</FieldDescription>
                 )}
-              </Field>
-              <Field data-invalid={!!errors.currency}>
-                <FieldLabel htmlFor="currency">Currency</FieldLabel>
-                <Controller
-                  control={form.control}
-                  name="currency"
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger id="currency" className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {[...new Set([field.value, ...CURRENCIES])].map((code) => (
-                          <SelectItem key={code} value={code}>
-                            {code}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                <FieldError errors={[errors.currency]} />
               </Field>
               <Field data-invalid={!!errors.deadline}>
                 <FieldLabel htmlFor="deadline">Deadline</FieldLabel>

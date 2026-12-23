@@ -1,6 +1,7 @@
 import { api } from "@/lib/api/client"
 import type {
   CreateTaskRequest,
+  FileDownload,
   Guid,
   PagedResponse,
   PageQuery,
@@ -9,6 +10,8 @@ import type {
   ProposalStatus,
   Task,
   TaskFields,
+  TaskFile,
+  TaskFileUpload,
   TaskListItem,
   TaskSort,
   TaskStatus,
@@ -33,4 +36,10 @@ export const tasksApi = {
   proposals: (taskId: Guid, query: PageQuery & { status?: ProposalStatus }) =>
     api<PagedResponse<Proposal>>(`tasks/${taskId}/proposals`, { query: { ...query } }),
   propose: (taskId: Guid, body: ProposalFields) => api<Proposal>(`tasks/${taskId}/proposals`, { method: "POST", body }),
+  startFileUpload: (taskId: Guid, body: { fileName: string; contentType?: string; size: number }) =>
+    api<TaskFileUpload>(`tasks/${taskId}/files`, { method: "POST", body }),
+  completeFileUpload: (taskId: Guid, fileId: Guid) =>
+    api<TaskFile>(`tasks/${taskId}/files/${fileId}/complete`, { method: "POST" }),
+  removeFile: (taskId: Guid, fileId: Guid) => api<void>(`tasks/${taskId}/files/${fileId}`, { method: "DELETE" }),
+  downloadFile: (taskId: Guid, fileId: Guid) => api<FileDownload>(`tasks/${taskId}/files/${fileId}/download`),
 }

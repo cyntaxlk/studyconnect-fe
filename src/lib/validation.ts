@@ -23,6 +23,7 @@ export const LIMITS = {
   proposalMessageMin: 20,
   fileMaxBytes: 25 * 1024 * 1024,
   filesPerDelivery: 10,
+  filesPerTask: 5,
 } as const
 
 export const BLOCKED_EXTENSIONS = new Set([

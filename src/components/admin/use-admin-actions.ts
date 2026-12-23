@@ -3,9 +3,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
+import { ApiError } from "@/lib/api/client"
 import { adminApi } from "@/lib/api/admin"
 import { queryKeys } from "@/lib/api/query-keys"
-import type { ReportOutcome } from "@/lib/api/types"
+import type { Payment, ReportOutcome } from "@/lib/api/types"
 import { pluralize } from "@/lib/format"
 
 /**
@@ -70,8 +71,61 @@ export function useAdminActions() {
       adminApi.cancelContract(contractId, reason),
     onSuccess: (contract) => {
       queryClient.setQueryData(queryKeys.contracts.detail(contract.id), contract)
-      refresh(queryKeys.contracts.all, queryKeys.tasks.all, queryKeys.proposals.all, queryKeys.conversations.all)
-      toast.success("Contract cancelled. Both sides have been told.")
+      refresh(
+        queryKeys.contracts.all,
+        queryKeys.tasks.all,
+        queryKeys.proposals.all,
+        queryKeys.conversations.all,
+        queryKeys.payments.all,
+      )
+      toast.success(
+        contract.paidAt
+          ? "Contract cancelled. Both sides have been told, and the payment is due back to the requester."
+          : "Contract cancelled. Both sides have been told.",
+      )
+    },
+  })
+  /** A refund or payout changes the payment, its contract's page and both sides' payment lists. */
+  const onPaymentChanged = (payment: Payment) => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.contracts.detail(payment.contractId) })
+    refresh(queryKeys.payments.all)
+  }
+  const refundPayment = useMutation({
+    mutationFn: ({ paymentId, reason }: { paymentId: string; reason: string }) =>
+      adminApi.refundPayment(paymentId, reason),
+    onSuccess: (payment) => {
+      onPaymentChanged(payment)
+      toast.success(
+        payment.status === "Refunded"
+          ? "Refunded through PayHere. The requester has been told."
+          : "Refund sent to PayHere. Check its portal, then record the refund.",
+      )
+    },
+    // A 409 can mean PayHere took the refund but never answered: the payment may now be Refunding.
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) refresh(queryKeys.payments.all)
+    },
+  })
+  const recordRefund = useMutation({
+    mutationFn: ({ paymentId, reference, reason }: { paymentId: string; reference: string; reason: string }) =>
+      adminApi.recordRefund(paymentId, { reference, reason }),
+    onSuccess: (payment) => {
+      onPaymentChanged(payment)
+      toast.success("Refund recorded. The requester has been told.")
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) refresh(queryKeys.payments.all)
+    },
+  })
+  const recordPayout = useMutation({
+    mutationFn: ({ paymentId, reference, reason }: { paymentId: string; reference: string; reason: string }) =>
+      adminApi.recordPayout(paymentId, { reference, reason }),
+    onSuccess: (payment) => {
+      onPaymentChanged(payment)
+      toast.success("Payout recorded. The worker has been told.")
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) refresh(queryKeys.payments.all)
     },
   })
   const resolveReport = useMutation({
@@ -98,6 +152,9 @@ export function useAdminActions() {
     takeDownReview,
     restoreReview,
     cancelContract,
+    refundPayment,
+    recordRefund,
+    recordPayout,
     resolveReport,
   }
 }

@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils"
 
 const sections = [
   { href: "/admin", label: "Reports", match: (p: string) => p === "/admin" || p.startsWith("/admin/reports") },
+  { href: "/admin/payments", label: "Payments", match: (p: string) => p.startsWith("/admin/payments") },
   { href: "/admin/users", label: "Users", match: (p: string) => p.startsWith("/admin/users") },
   { href: "/admin/actions", label: "Admin log", match: (p: string) => p.startsWith("/admin/actions") },
 ]

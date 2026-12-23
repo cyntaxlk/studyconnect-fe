@@ -6,6 +6,7 @@ import Link from "next/link"
 
 import { ActionLog } from "@/components/admin/action-log"
 import { AdminCancelContractButton, ReviewModerationButton } from "@/components/admin/admin-buttons"
+import { AdminPaymentRow } from "@/components/admin/admin-payments"
 import { ContractStatusBadge } from "@/components/contracts/contract-status-badge"
 import { DeliveryTimeline } from "@/components/contracts/delivery-timeline"
 import { ReviewCard } from "@/components/reviews/review-card"
@@ -53,7 +54,7 @@ export function ContractHistory({ contractId }: { contractId: string }) {
               <ExternalLinkIcon /> Contract page
             </Link>
           </Button>
-          {open && <AdminCancelContractButton contractId={contract.id} />}
+          {open && <AdminCancelContractButton contractId={contract.id} paid={!!contract.paidAt} />}
         </div>
       </div>
 
@@ -70,6 +71,25 @@ export function ContractHistory({ contractId }: { contractId: string }) {
               <p className="text-sm break-words whitespace-pre-wrap">{proposal.message}</p>
             </CardContent>
           </Card>
+
+          {contract.requiresPayment && (
+            <section className="space-y-3">
+              <h2 className="text-lg font-semibold">Payments</h2>
+              {contract.payments.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {contract.awaitingPayment ? "The requester has not paid yet." : "Nothing was paid."}
+                </p>
+              ) : (
+                <ul className="divide-y rounded-xl border bg-card">
+                  {contract.payments.map((payment) => (
+                    <li key={payment.id}>
+                      <AdminPaymentRow payment={payment} requester={contract.requester} worker={contract.worker} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
 
           <DeliveryTimeline contract={contract} />
 

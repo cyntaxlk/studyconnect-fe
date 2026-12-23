@@ -107,8 +107,8 @@ export function ProposalCard({
                   </Button>
                 }
                 title={`Accept for ${formatMoney(proposal.price, money)}?`}
-                description="A contract starts at this price and the task goes in progress. Other pending proposals stay on hold and come back if the contract is cancelled."
-                confirmLabel="Accept and start contract"
+                description="A contract starts at this price and the task goes in progress. You may be asked to pay first: the worker then starts once your payment is confirmed. Other pending proposals stay on hold and come back if the contract is cancelled."
+                confirmLabel="Accept proposal"
                 onConfirm={() => actions.accept.mutateAsync(proposal.id)}
               />
               <ConfirmDialog

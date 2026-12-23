@@ -7,6 +7,7 @@ import {
   CalendarClockIcon,
   CheckIcon,
   CircleSlashIcon,
+  CreditCardIcon,
   HourglassIcon,
   MessageSquareWarningIcon,
   PlayIcon,
@@ -19,8 +20,11 @@ import { ContractStatusBadge } from "@/components/contracts/contract-status-badg
 import { DeliveryComposer } from "@/components/contracts/delivery-composer"
 import { DeliveryTimeline } from "@/components/contracts/delivery-timeline"
 import { useContractActions } from "@/components/contracts/use-contract-actions"
+import { CheckoutDialog } from "@/components/payments/checkout-dialog"
+import { ContractPayments } from "@/components/payments/contract-payments"
 import { ConfirmDialog } from "@/components/shared/confirm-dialog"
 import { ErrorState, PageSkeleton } from "@/components/shared/states"
+import { StatusBadge } from "@/components/shared/status-badge"
 import { TextDialog } from "@/components/shared/text-dialog"
 import { UserLink } from "@/components/shared/user-link"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -31,6 +35,7 @@ import { contractsApi } from "@/lib/api/contracts"
 import { queryKeys } from "@/lib/api/query-keys"
 import type { Contract } from "@/lib/api/types"
 import { formatDate, formatDateTime, formatDue, formatMoney, fullName, isOverdue } from "@/lib/format"
+import { contractPaymentLabel, contractPaymentTone } from "@/lib/labels"
 import { LIMITS } from "@/lib/validation"
 import { cn } from "@/lib/utils"
 
@@ -66,6 +71,9 @@ export function ContractDetail({
   const open = contract.status === "Active" || contract.status === "Delivered"
   const lastDelivery = contract.deliveries.at(-1)
   const revision = lastDelivery?.response === "ChangesRequested"
+  const paidAndOpen = open && !!contract.paidAt
+  // Once paid, the requester disputes instead of cancelling: only the worker or an admin can cancel (and so refund).
+  const canCancel = open && viewer !== "other" && !(viewer === "requester" && paidAndOpen)
 
   return (
     <div className="space-y-6">
@@ -80,6 +88,10 @@ export function ContractDetail({
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <ContractStatusBadge status={contract.status} />
+            {contract.awaitingPayment && (
+              <StatusBadge tone={contractPaymentTone.awaiting}>{contractPaymentLabel.awaiting}</StatusBadge>
+            )}
+            {paidAndOpen && <StatusBadge tone={contractPaymentTone.paid}>{contractPaymentLabel.paid}</StatusBadge>}
             {viewer !== "other" && (
               <span className="text-xs text-muted-foreground">
                 {viewer === "worker" ? "You're the worker" : "You're the requester"}
@@ -94,7 +106,7 @@ export function ContractDetail({
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           {actions?.(contract, viewer)}
-          {open && viewer !== "other" && <CancelContractButton contract={contract} />}
+          {canCancel && <CancelContractButton contract={contract} />}
         </div>
       </div>
 
@@ -103,13 +115,16 @@ export function ContractDetail({
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="min-w-0 space-y-6">
           {viewer === "requester" && contract.status === "Delivered" && <RespondToDelivery contract={contract} />}
-          {viewer === "worker" && contract.status === "Active" && (
+          {viewer === "worker" && contract.status === "Active" && !contract.awaitingPayment && (
             <DeliveryComposer contractId={contract.id} revision={revision} />
           )}
           <DeliveryTimeline contract={contract} />
           {extras?.(contract, viewer)}
         </div>
-        <ContractSummary contract={contract} />
+        <div className="space-y-6">
+          <ContractSummary contract={contract} />
+          <ContractPayments contract={contract} viewer={viewer} />
+        </div>
       </div>
     </div>
   )
@@ -152,6 +167,31 @@ function NextStep({ contract, viewer }: { contract: Contract; viewer: ContractVi
           {viewer === "requester"
             ? "Check the delivery below, then approve it or ask for changes."
             : "The work was delivered. The requester will approve it or ask for changes."}
+        </AlertDescription>
+      </Alert>
+    )
+  }
+  if (contract.awaitingPayment) {
+    return viewer === "requester" ? (
+      <Alert>
+        <CreditCardIcon />
+        <AlertTitle>Pay to start the work</AlertTitle>
+        <AlertDescription>
+          <p>
+            You pay through PayHere. StudyConnect holds the money until you approve the work, and refunds you if the
+            contract is cancelled. The worker starts once your payment is confirmed.
+          </p>
+          <CheckoutDialog contract={contract} />
+        </AlertDescription>
+      </Alert>
+    ) : (
+      <Alert>
+        <HourglassIcon />
+        <AlertTitle>Waiting for the requester to pay</AlertTitle>
+        <AlertDescription>
+          {viewer === "worker"
+            ? "You can start once their payment is confirmed. You'll be notified."
+            : "The work starts once the requester's payment is confirmed."}
         </AlertDescription>
       </Alert>
     )
@@ -220,7 +260,11 @@ function CancelContractButton({ contract }: { contract: Contract }) {
         </Button>
       }
       title="Cancel this contract?"
-      description="The task goes back on the marketplace and the other side is told why. This cannot be undone."
+      description={
+        contract.paidAt
+          ? "The task goes back on the marketplace, the requester is refunded what they paid, and they are told why. This cannot be undone."
+          : "The task goes back on the marketplace and the other side is told why. This cannot be undone."
+      }
       label="Reason"
       hint="The other side will see this."
       maxLength={LIMITS.reasonMax}

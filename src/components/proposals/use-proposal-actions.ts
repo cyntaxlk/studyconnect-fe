@@ -54,7 +54,11 @@ export function useProposalActions() {
       refresh()
       queryClient.invalidateQueries({ queryKey: queryKeys.contracts.all })
       queryClient.setQueryData(queryKeys.contracts.detail(contract.id), contract)
-      toast.success("Proposal accepted. The contract has started.")
+      toast.success(
+        contract.awaitingPayment
+          ? "Proposal accepted. Pay now so the worker can start."
+          : "Proposal accepted. The contract has started.",
+      )
       router.push(`/contracts/${contract.id}`)
     },
   })

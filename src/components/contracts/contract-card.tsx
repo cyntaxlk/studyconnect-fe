@@ -2,9 +2,11 @@ import { CalendarClockIcon } from "lucide-react"
 import Link from "next/link"
 
 import { ContractStatusBadge } from "@/components/contracts/contract-status-badge"
+import { StatusBadge } from "@/components/shared/status-badge"
 import { UserAvatar } from "@/components/shared/user-avatar"
 import type { ContractListItem } from "@/lib/api/types"
 import { formatDue, formatMoney, fullName, isOverdue } from "@/lib/format"
+import { contractPaymentLabel, contractPaymentTone } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
 /** A contract in a list, from the viewer's side: who the other party is and what the viewer is on it. */
@@ -27,16 +29,20 @@ export function ContractCard({ contract, userId }: { contract: ContractListItem;
             {asWorker ? "For" : "With"} {fullName(other)}
           </span>
           <span>{asWorker ? "You're the worker" : "You're the requester"}</span>
-          {open && (
+          {open && !contract.awaitingPayment && (
             <span className={cn("inline-flex items-center gap-1", isOverdue(contract.dueAt) && "text-destructive")}>
               <CalendarClockIcon className="size-3" /> {formatDue(contract.dueAt)}
             </span>
           )}
         </div>
       </div>
-      <div className="flex items-center gap-3 sm:shrink-0">
+      <div className="flex flex-wrap items-center gap-3 sm:shrink-0">
         <span className="font-semibold tabular-nums">{formatMoney(contract.price, contract.currency)}</span>
-        <ContractStatusBadge status={contract.status} />
+        {contract.awaitingPayment ? (
+          <StatusBadge tone={contractPaymentTone.awaiting}>{contractPaymentLabel.awaiting}</StatusBadge>
+        ) : (
+          <ContractStatusBadge status={contract.status} />
+        )}
       </div>
     </Link>
   )

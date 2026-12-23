@@ -29,6 +29,10 @@ export const queryKeys = {
     mine: (params: object) => ["contracts", "mine", params] as const,
     detail: (contractId: Guid) => ["contracts", "detail", contractId] as const,
   },
+  payments: {
+    all: ["payments"] as const,
+    mine: (params: object) => ["payments", "mine", params] as const,
+  },
   reviews: {
     all: ["reviews"] as const,
     detail: (reviewId: Guid) => ["reviews", reviewId] as const,
@@ -60,5 +64,6 @@ export const queryKeys = {
     openReportCount: ["admin", "open-report-count"] as const,
     contractHistory: (contractId: Guid) => ["admin", "contract-history", contractId] as const,
     actions: (params: object) => ["admin", "actions", params] as const,
+    payments: (params: object) => ["admin", "payments", params] as const,
   },
 }

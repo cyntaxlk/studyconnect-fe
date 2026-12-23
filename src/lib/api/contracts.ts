@@ -1,5 +1,6 @@
 import { api } from "@/lib/api/client"
 import type {
+  Checkout,
   Contract,
   ContractListItem,
   ContractRole,
@@ -11,6 +12,7 @@ import type {
   PageQuery,
   Review,
   ReviewFields,
+  StartCheckoutRequest,
 } from "@/lib/api/types"
 
 export const contractsApi = {
@@ -30,6 +32,9 @@ export const contractsApi = {
     api<Contract>(`contracts/${contractId}/request-changes`, { method: "POST", body: { feedback } }),
   cancel: (contractId: Guid, reason: string) =>
     api<Contract>(`contracts/${contractId}/cancel`, { method: "POST", body: { reason } }),
+  /** The requester starts paying: a new pending payment and the form that sends the browser to PayHere. */
+  checkout: (contractId: Guid, body: StartCheckoutRequest) =>
+    api<Checkout>(`contracts/${contractId}/checkout`, { method: "POST", body }),
   review: (contractId: Guid, body: ReviewFields) =>
     api<Review>(`contracts/${contractId}/reviews`, { method: "POST", body }),
 }

@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
+  BanknoteIcon,
   BellIcon,
   CheckCheckIcon,
   CircleSlashIcon,
@@ -11,6 +12,7 @@ import {
   type LucideIcon,
   MessageSquareWarningIcon,
   PackageIcon,
+  RotateCcwIcon,
   ShieldAlertIcon,
 } from "lucide-react"
 import Link from "next/link"
@@ -39,6 +41,8 @@ const icons: Record<NotificationType, LucideIcon> = {
   ContractCancelled: CircleSlashIcon,
   ReviewTakenDown: ShieldAlertIcon,
   ReportResolved: FlagIcon,
+  PaymentRefunded: RotateCcwIcon,
+  PayoutSent: BanknoteIcon,
 }
 
 /** Where a notification leads: the thing that needs the reader's attention. */
@@ -77,7 +81,7 @@ export function NotificationList() {
       <PageHeader
         icon={BellIcon}
         title="Notifications"
-        description="Things that need you: new proposals, accepted offers, deliveries and moderators' decisions."
+        description="Things that need you: new proposals, accepted offers, deliveries, payments and moderators' decisions."
         actions={
           <Button
             variant="outline"

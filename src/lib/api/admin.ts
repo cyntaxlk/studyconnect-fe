@@ -9,6 +9,9 @@ import type {
   Guid,
   PagedResponse,
   PageQuery,
+  Payment,
+  PaymentListItem,
+  PaymentStatus,
   ReportOutcome,
   ReportResolution,
   ReportStatus,
@@ -32,7 +35,14 @@ export interface AdminActionsQuery extends PageQuery {
   contractId?: Guid
   reviewId?: Guid
   reportId?: Guid
+  paymentId?: Guid
   adminId?: Guid
+}
+
+export interface AdminPaymentsQuery extends PageQuery {
+  status?: PaymentStatus
+  userId?: Guid
+  contractId?: Guid
 }
 
 const withReason = (reason: string) => ({ method: "POST" as const, body: { reason } })
@@ -57,5 +67,17 @@ export const adminApi = {
   report: (reportId: Guid) => api<AdminReport>(`admin/reports/${reportId}`),
   resolveReport: (reportId: Guid, body: { outcome: ReportOutcome; reason: string }) =>
     api<ReportResolution>(`admin/reports/${reportId}/resolve`, { method: "POST", body }),
+  /** Payments PayHere confirmed. The four statuses that wait on an admin come oldest first, the rest newest first. */
+  payments: (query: AdminPaymentsQuery) =>
+    api<PagedResponse<PaymentListItem>>("admin/payments", { query: { ...query } }),
+  /** Refunds the payment's amount through PayHere; the reason is also sent to PayHere. */
+  refundPayment: (paymentId: Guid, reason: string) =>
+    api<Payment>(`admin/payments/${paymentId}/refund`, withReason(reason)),
+  /** Records a refund made in PayHere's portal. */
+  recordRefund: (paymentId: Guid, body: { reference: string; reason: string }) =>
+    api<Payment>(`admin/payments/${paymentId}/record-refund`, { method: "POST", body }),
+  /** Records the bank transfer that paid the worker. */
+  recordPayout: (paymentId: Guid, body: { reference: string; reason: string }) =>
+    api<Payment>(`admin/payments/${paymentId}/record-payout`, { method: "POST", body }),
   actions: (query: AdminActionsQuery) => api<PagedResponse<AdminAction>>("admin/actions", { query: { ...query } }),
 }

@@ -36,6 +36,8 @@ export type NotificationType =
   | "ContractCancelled"
   | "ReviewTakenDown"
   | "ReportResolved"
+  | "PaymentRefunded"
+  | "PayoutSent"
 
 export const REPORT_TARGET_TYPES = ["Task", "Review", "Message", "User", "Contract"] as const
 export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number]
@@ -69,6 +71,26 @@ export type AdminActionType =
   | "RestoreReview"
   | "CancelContract"
   | "ResolveReport"
+  | "RefundPayment"
+  | "RecordRefund"
+  | "RecordPayout"
+
+/**
+ * Where a contract's money is. `Pending` is a checkout nobody finished and is never listed; `Paid` is held by the platform
+ * while the contract runs; then it is due to the worker (`PayoutDue`, `PaidOut`) or back to the requester (`RefundDue`,
+ * `Refunding`, `Refunded`). `ChargedBack`: the card holder's bank took it back.
+ */
+export const PAYMENT_STATUSES = [
+  "Pending",
+  "Paid",
+  "PayoutDue",
+  "PaidOut",
+  "RefundDue",
+  "Refunding",
+  "Refunded",
+  "ChargedBack",
+] as const
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number]
 
 // ---------- Common ----------
 
@@ -283,8 +305,18 @@ export interface Contract {
   cancelledById: Guid | null
   cancelledByAdmin: boolean
   cancellationReason: string | null
+  /** The requester pays through PayHere: true for contracts accepted while payments are on. */
+  requiresPayment: boolean
+  /**
+   * Active and not paid yet: the worker cannot deliver, the requester pays with a checkout. False is no proof of payment
+   * (it is false on a cancelled contract too): check `paidAt`.
+   */
+  awaitingPayment: boolean
+  paidAt: IsoDateTime | null
   deliveries: Delivery[]
   reviews: ContractReview[]
+  /** Every payment PayHere confirmed, oldest first: usually none or one, more if the requester paid twice. */
+  payments: Payment[]
 }
 
 export interface ContractListItem {
@@ -297,6 +329,7 @@ export interface ContractListItem {
   dueAt: IsoDateTime
   status: ContractStatus
   startedAt: IsoDateTime
+  awaitingPayment: boolean
 }
 
 export interface FileUploadField {
@@ -318,6 +351,64 @@ export interface DeliveryFileUpload {
 export interface FileDownload {
   url: string
   expiresAt: IsoDateTime
+}
+
+// ---------- Payments ----------
+
+/**
+ * One payment for a contract. The requester pays `amount` (`price` + `serviceFee`); the worker gets `payout` (`price` -
+ * `commission`). Rates are percentages, such as 5.
+ */
+export interface Payment {
+  id: Guid
+  contractId: Guid
+  status: PaymentStatus
+  currency: string
+  price: number
+  serviceFeePercent: number
+  serviceFee: number
+  amount: number
+  commissionPercent: number
+  commission: number
+  payout: number
+  /** PayHere's payment number. */
+  gatewayPaymentId: string | null
+  /** Such as "VISA". */
+  method: string | null
+  createdAt: IsoDateTime
+  paidAt: IsoDateTime | null
+  refundedAt: IsoDateTime | null
+  refundReference: string | null
+  paidOutAt: IsoDateTime | null
+  payoutReference: string | null
+  chargedBackAt: IsoDateTime | null
+}
+
+export interface PaymentListItem {
+  payment: Payment
+  task: ContractTask
+  requester: UserSummary
+  worker: UserSummary
+}
+
+/** What PayHere asks of the payer. The API passes it on and does not store it. */
+export interface StartCheckoutRequest {
+  phone: string
+  address: string
+  city: string
+  /** "Sri Lanka" when left out. */
+  country?: string
+}
+
+/** A form for the browser to post to PayHere, every field unchanged. */
+export interface CheckoutForm {
+  url: string
+  fields: { name: string; value: string }[]
+}
+
+export interface Checkout {
+  payment: Payment
+  form: CheckoutForm
 }
 
 // ---------- Messaging ----------
@@ -436,6 +527,7 @@ export interface AdminAction {
   contractId: Guid | null
   reviewId: Guid | null
   reportId: Guid | null
+  paymentId: Guid | null
 }
 
 export interface AdminReport {

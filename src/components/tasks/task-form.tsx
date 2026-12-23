@@ -5,10 +5,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { InfoIcon } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { useLayoutEffect, useRef, useState } from "react"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
 
+import { saveTask, TaskFileUploadError } from "@/components/tasks/save-task"
+import { TaskFilesField } from "@/components/tasks/task-files-field"
+import { useTaskFiles } from "@/components/tasks/use-task-files"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
@@ -19,9 +23,10 @@ import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { useCategories } from "@/hooks/use-categories"
 import { useCurrentUser } from "@/hooks/use-current-user"
+import { ApiError, errorMessage } from "@/lib/api/client"
 import { queryKeys } from "@/lib/api/query-keys"
-import { tasksApi } from "@/lib/api/tasks"
-import type { Task, TaskFields } from "@/lib/api/types"
+import { isAbortError } from "@/lib/api/storage"
+import type { Guid, Task, TaskFields } from "@/lib/api/types"
 import { fromDateTimeLocalValue, toDateTimeLocalValue } from "@/lib/format"
 import { handleFormError } from "@/lib/forms"
 import { LIMITS, longText, moneySchema } from "@/lib/validation"
@@ -55,7 +60,16 @@ function toRequest(values: Values): TaskFields {
 
 const FIELD_MAP = ["title", "categoryId", "description", "budget", "currency", "deadline"] as const
 
-/** Creates a task (as a draft or published at once) or edits one that is still a draft or open. */
+/** What went wrong with a file, in words: the API's message, storage's, or the connection's. */
+function uploadFailure(cause: unknown): string {
+  if (cause instanceof ApiError || (cause instanceof Error && cause.name === "TypeError")) return errorMessage(cause)
+  return cause instanceof Error ? cause.message : "The upload failed."
+}
+
+/**
+ * Creates a task (as a draft or published at once) or edits one that is still a draft or open, with its files. A new
+ * task with files is made as a draft first; if a later step fails, saving again carries on with that draft.
+ */
 export function TaskForm({ task }: { task?: Task }) {
   const router = useRouter()
   const queryClient = useQueryClient()
@@ -77,40 +91,90 @@ export function TaskForm({ task }: { task?: Task }) {
       : { title: "", categoryId: "", description: "", budget: "", currency: "USD", deadline: "" },
   })
 
-  const onSaved = (saved: Task, message: string) => {
-    queryClient.setQueryData(queryKeys.tasks.detail(saved.id), saved)
-    queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all })
-    toast.success(message)
-    router.push(`/tasks/${saved.id}`)
+  const files = useTaskFiles(task?.files)
+  const [filesError, setFilesError] = useState<string>()
+  // The draft a failed save of a new task left behind: saving again must carry on with it.
+  const [draftId, setDraftId] = useState<Guid>()
+  const abort = useRef<AbortController>(null)
+  const visible = useRef(true)
+  const saved = useRef(false)
+
+  const save = useMutation({
+    mutationFn: ({ values, publish }: { values: Values; publish: boolean }) => {
+      abort.current = new AbortController()
+      return saveTask({
+        taskId: task?.id ?? draftId,
+        fields: toRequest(values),
+        publish,
+        newFiles: files.pending,
+        removedFileIds: files.removedFileIds,
+        signal: abort.current.signal,
+        onDraftCreated: setDraftId,
+        onUploadStarted: files.events.started,
+        onProgress: files.events.progress,
+        onUploaded: files.events.uploaded,
+      })
+    },
+    meta: { toastError: false },
+    onSuccess: (result, { publish }) => {
+      saved.current = true
+      queryClient.setQueryData(queryKeys.tasks.detail(result.id), result)
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all })
+      toast.success(editing ? "Changes saved." : publish ? "Task published." : "Draft saved.")
+      if (visible.current) router.push(`/tasks/${result.id}`)
+      else resetAfterSave()
+    },
+    onError: (error) => {
+      // A draft, or some of the files, may have been saved before the failure.
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all })
+      const cause = error instanceof TaskFileUploadError ? error.cause : error
+      if (isAbortError(cause)) return files.events.stopped()
+      if (error instanceof TaskFileUploadError) {
+        const message = uploadFailure(cause)
+        const name = files.pending.find((p) => p.key === error.key)?.file.name ?? "A file"
+        files.events.failed(error.key, message, error.fileId)
+        return toast.error(`${name} was not uploaded.`, { description: message })
+      }
+      if (error instanceof ApiError && error.status === 409) return toast.error(errorMessage(error))
+      handleFormError(error, form.setError, FIELD_MAP)
+    },
+  })
+
+  function resetAfterSave() {
+    saved.current = false
+    save.reset()
+    files.clear()
+    setDraftId(undefined)
+    setFilesError(undefined)
+    if (!editing) form.reset()
   }
 
-  const create = useMutation({
-    mutationFn: ({ values, publish }: { values: Values; publish: boolean }) =>
-      tasksApi.create({ ...toRequest(values), publish }),
-    meta: { toastError: false },
-    onSuccess: (saved, { publish }) => onSaved(saved, publish ? "Task published." : "Draft saved."),
-    onError: (error) => handleFormError(error, form.setError, FIELD_MAP),
-  })
+  // The page stays mounted, hidden, after leaving it. Leaving stops an upload in progress (the files stay picked), and
+  // once the task was saved the form starts afresh: otherwise the next new task would carry on with this one.
+  useLayoutEffect(() => {
+    visible.current = true
+    return () => {
+      visible.current = false
+      abort.current?.abort()
+      if (saved.current) resetAfterSave()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run on show and hide only
+  }, [])
 
-  const update = useMutation({
-    mutationFn: (values: Values) => tasksApi.update(task!.id, toRequest(values)),
-    meta: { toastError: false },
-    onSuccess: (saved) => onSaved(saved, "Changes saved."),
-    onError: (error) => handleFormError(error, form.setError, FIELD_MAP),
-  })
-
-  const busy = create.isPending || update.isPending || create.isSuccess || update.isSuccess
+  const busy = save.isPending || save.isSuccess
   const errors = form.formState.errors
   const descriptionLength = useWatch({ control: form.control, name: "description" }).length
   const canPublish = user?.emailVerified ?? false
 
+  const submit = (publish: boolean) =>
+    form.handleSubmit((values) => {
+      if (files.hasInvalid) return setFilesError("Remove the files that can't be added.")
+      setFilesError(undefined)
+      save.mutate({ values, publish })
+    })
+
   return (
-    <form
-      noValidate
-      onSubmit={form.handleSubmit((values) =>
-        editing ? update.mutate(values) : create.mutate({ values, publish: canPublish }),
-      )}
-    >
+    <form noValidate onSubmit={submit(!editing && canPublish)}>
       <Card>
         <CardContent className="py-6">
           <FieldGroup>
@@ -173,6 +237,8 @@ export function TaskForm({ task }: { task?: Task }) {
               </div>
             </Field>
 
+            <TaskFilesField files={files} canUpload={canPublish} busy={busy} error={filesError} />
+
             <div className="grid gap-4 sm:grid-cols-[1fr_7rem_1fr]">
               <Field data-invalid={!!errors.budget}>
                 <FieldLabel htmlFor="budget">Budget</FieldLabel>
@@ -227,6 +293,15 @@ export function TaskForm({ task }: { task?: Task }) {
               </Field>
             </div>
 
+            {draftId && !editing && (
+              <Alert>
+                <InfoIcon />
+                <AlertDescription>
+                  Your task is saved as a draft. Saving again carries on with it, and it stays in My tasks if you leave.
+                </AlertDescription>
+              </Alert>
+            )}
+
             {!editing && !canPublish && (
               <Alert>
                 <InfoIcon />
@@ -254,14 +329,14 @@ export function TaskForm({ task }: { task?: Task }) {
                   variant="outline"
                   disabled={busy}
                   className="w-full sm:w-auto"
-                  onClick={form.handleSubmit((values) => create.mutate({ values, publish: false }))}
+                  onClick={submit(false)}
                 >
-                  {busy && create.variables?.publish === false && <Spinner />}
+                  {busy && save.variables?.publish === false && <Spinner />}
                   Save as draft
                 </Button>
               )}
               <Button type="submit" disabled={busy} className="w-full sm:w-auto">
-                {busy && create.variables?.publish !== false && <Spinner />}
+                {busy && save.variables?.publish !== false && <Spinner />}
                 {canPublish ? "Publish task" : "Save as draft"}
               </Button>
             </>

@@ -7,7 +7,7 @@ Next.js 16 (App Router) and TypeScript, styled with Tailwind CSS v4 and shadcn/u
 ## What it does
 
 - **Accounts:** sign up, email verification, sign in (with a password or with Google), password reset, profile and email settings, unsubscribe links.
-- **Tasks:** browse and search the marketplace; post, draft, publish, edit, cancel and delete your own.
+- **Tasks:** browse and search the marketplace; post, draft, publish, edit, cancel and delete your own, with up to 5 files for the people doing the work.
 - **Proposals:** send, edit and withdraw them; requesters accept or decline. Accepting starts a contract.
 - **Contracts:** deliver work with files (uploaded straight to storage), approve or request changes, cancel.
 - **Reviews and profiles:** both sides review each other after a contract; profiles show worker and requester ratings apart.
@@ -23,7 +23,7 @@ The browser never holds a token. Next.js route handlers act as a backend for the
 - `/api/session/*` signs in (with a password, or with the ID token Google's button hands over), signs up, refreshes, changes the password and signs out. It keeps the API's access and refresh tokens in httpOnly cookies and answers with the user only.
 - `/api/proxy/*` forwards every other call to the API (`/api/proxy/tasks` → `{API}/api/tasks`) with the access token as a bearer token.
 - When the access token runs out, the browser refreshes once and retries. Refreshes never overlap, across tabs too, because the API ends a session whose refresh token is used twice.
-- Delivery files go straight from the browser to storage (S3) with the presigned form the API hands out, and come back through 5-minute download links.
+- Task and delivery files go straight from the browser to storage (S3) with the presigned form the API hands out, and come back through 5-minute download links.
 
 ## Prerequisites
 

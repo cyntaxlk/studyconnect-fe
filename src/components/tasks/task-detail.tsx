@@ -1,10 +1,19 @@
 "use client"
 
-import { useQuery } from "@tanstack/react-query"
-import { ArrowLeftIcon, CalendarClockIcon, CalendarIcon, ShieldAlertIcon, TagIcon, WalletIcon } from "lucide-react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  ArrowLeftIcon,
+  CalendarClockIcon,
+  CalendarIcon,
+  PaperclipIcon,
+  ShieldAlertIcon,
+  TagIcon,
+  WalletIcon,
+} from "lucide-react"
 import Link from "next/link"
 
 import { TaskProposals } from "@/components/proposals/task-proposals"
+import { FileDownloadList } from "@/components/shared/files"
 import { ErrorState, PageSkeleton } from "@/components/shared/states"
 import { TaskModerationButton } from "@/components/admin/admin-buttons"
 import { ReportButton } from "@/components/reports/report-button"
@@ -81,11 +90,35 @@ export function TaskDetail({ taskId }: { taskId: string }) {
               <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{task.description}</p>
             </CardContent>
           </Card>
+          <TaskFiles task={task} />
           <TaskProposals task={task} isOwner={isOwner} />
         </div>
         <TaskSidebar task={task} user={user} />
       </div>
     </div>
+  )
+}
+
+/** The requester's documents, for everyone who can see the task, and still there once work has started. */
+function TaskFiles({ task }: { task: Task }) {
+  const queryClient = useQueryClient()
+  if (task.files.length === 0) return null
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <PaperclipIcon className="size-4 text-muted-foreground" /> Files
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <FileDownloadList
+          files={task.files}
+          download={(fileId) => tasksApi.downloadFile(task.id, fileId)}
+          expiredHint="Task files are kept for 180 days after the task closes."
+          onStale={() => queryClient.invalidateQueries({ queryKey: queryKeys.tasks.detail(task.id) })}
+        />
+      </CardContent>
+    </Card>
   )
 }
 

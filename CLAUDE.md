@@ -64,6 +64,7 @@ src/
 - The API has no push. Unread counts poll every 30 s, open conversations every 5 s; polling pauses in hidden tabs (TanStack's default).
 - Types in `src/lib/api/types.ts` mirror the API's DTOs by hand: JSON is camelCase, enums are strings, money is a number with two decimals, times are ISO strings in UTC. When the API changes a DTO, change it here in the same piece of work.
 - Paging is 0-based in the API and 1-based in the URL (`?page=2`); `useUrlState` converts. List filters live in the URL.
+- Files go straight from the browser to storage with the form the API signs (`postToStorage` in `src/lib/api/storage.ts`), never through the proxy. A delivery's files join it when the delivery is submitted; a task file is on the task only after its `complete` call. A new task with files is created as a draft first, and a failed save carries on with that draft (`saveTask` in `src/components/tasks/save-task.ts`), so it never leaves a second one. Download links last 5 minutes and work without signing in: ask for one on click and never keep it.
 
 ### Next.js 16 specifics
 

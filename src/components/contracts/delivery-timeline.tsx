@@ -1,6 +1,7 @@
 import { CheckCircle2Icon, MessageSquareWarningIcon, PackageIcon } from "lucide-react"
 
-import { DeliveryFileList } from "@/components/contracts/file-list"
+import { FileDownloadList } from "@/components/shared/files"
+import { contractsApi } from "@/lib/api/contracts"
 import type { Contract } from "@/lib/api/types"
 import { formatDateTime, formatRelative, fullName } from "@/lib/format"
 
@@ -28,7 +29,11 @@ export function DeliveryTimeline({ contract }: { contract: Contract }) {
                 </time>
               </div>
               <p className="text-sm break-words whitespace-pre-wrap">{delivery.message}</p>
-              <DeliveryFileList contractId={contract.id} files={delivery.files} />
+              <FileDownloadList
+                files={delivery.files}
+                download={(fileId) => contractsApi.downloadFile(contract.id, fileId)}
+                expiredHint="Delivered files are kept for 180 days after the contract ends."
+              />
             </div>
             {delivery.response && (
               <div className="space-y-1 border-t bg-muted/40 px-4 py-3 sm:px-5">

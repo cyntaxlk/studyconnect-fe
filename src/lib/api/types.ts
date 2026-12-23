@@ -173,6 +173,23 @@ export interface Task {
   closedAt: IsoDateTime | null
   takenDownAt: IsoDateTime | null
   takedownReason: string | null
+  /** The documents its requester added, oldest first; everyone who can see the task can download them. */
+  files: TaskFile[]
+}
+
+/** A document on a task. Same shape as DeliveryFile. */
+export interface TaskFile {
+  id: Guid
+  fileName: string
+  contentType: string
+  size: number
+  /** False once the content was deleted, 180 days after the task closed; downloads then answer 410. */
+  available: boolean
+}
+
+export interface TaskFileUpload {
+  file: TaskFile
+  upload: FileUploadForm
 }
 
 export interface TaskListItem {

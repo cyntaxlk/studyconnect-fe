@@ -4,9 +4,8 @@ import { useCallback, useRef, useState } from "react"
 
 import { ApiError, errorMessage } from "@/lib/api/client"
 import { contractsApi } from "@/lib/api/contracts"
-import type { FileUploadForm } from "@/lib/api/types"
-import { formatBytes } from "@/lib/format"
-import { isBlockedFileName, LIMITS } from "@/lib/validation"
+import { postToStorage } from "@/lib/api/storage"
+import { fileProblem, LIMITS } from "@/lib/validation"
 
 export interface UploadItem {
   key: string
@@ -17,27 +16,6 @@ export interface UploadItem {
   error?: string
   /** The API's id for the file, once it has one. */
   fileId?: string
-}
-
-/** Posts the file straight to storage with the form the API signed: every field in order, the file last. */
-function postToStorage(form: FileUploadForm, file: File, onProgress: (fraction: number) => void): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const body = new FormData()
-    for (const field of form.fields) body.append(field.name, field.value)
-    body.append("file", file)
-
-    const xhr = new XMLHttpRequest()
-    xhr.open("POST", form.url)
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress(event.loaded / event.total)
-    }
-    xhr.onload = () =>
-      xhr.status >= 200 && xhr.status < 300
-        ? resolve()
-        : reject(new Error(`Storage refused the upload (${xhr.status}).`))
-    xhr.onerror = () => reject(new Error("The upload failed. Check your connection and try again."))
-    xhr.send(body)
-  })
 }
 
 /**
@@ -80,10 +58,7 @@ export function useDeliveryUploads(contractId: string) {
       const accepted = Array.from(files).slice(0, Math.max(0, room))
       const added = accepted.map((file) => {
         const key = `f${counter.current++}`
-        let error: string | undefined
-        if (file.size === 0) error = "The file is empty."
-        else if (file.size > LIMITS.fileMaxBytes) error = `Larger than ${formatBytes(LIMITS.fileMaxBytes)}.`
-        else if (isBlockedFileName(file.name)) error = "Programs and scripts cannot be delivered."
+        const error = fileProblem(file, "delivered")
         const item: UploadItem = {
           key,
           name: file.name,

@@ -64,6 +64,17 @@ export function isBlockedFileName(name: string): boolean {
   return dot >= 0 && BLOCKED_EXTENSIONS.has(name.slice(dot).toLowerCase().trimEnd())
 }
 
+/**
+ * Why the API would refuse this file before it is uploaded, or undefined. `use` ends the sentence "Programs and scripts
+ * cannot be …", such as "delivered".
+ */
+export function fileProblem(file: { name: string; size: number }, use: string): string | undefined {
+  if (file.size === 0) return "The file is empty."
+  if (file.size > LIMITS.fileMaxBytes) return `Larger than ${LIMITS.fileMaxBytes / (1024 * 1024)} MB.`
+  if (isBlockedFileName(file.name)) return `Programs and scripts cannot be ${use}.`
+  return undefined
+}
+
 export const emailSchema = z
   .string()
   .trim()

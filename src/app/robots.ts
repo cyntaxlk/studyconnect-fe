@@ -18,6 +18,7 @@ export default function robots(): MetadataRoute.Robots {
         "/notifications",
         "/settings",
         "/reports",
+        "/payments",
         "/admin",
       ],
     },

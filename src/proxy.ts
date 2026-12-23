@@ -20,6 +20,7 @@ const PROTECTED = [
   "/users",
   "/settings",
   "/reports",
+  "/payments",
   "/admin",
 ]
 

@@ -1,7 +1,7 @@
 "use client"
 
 import { useQueryClient } from "@tanstack/react-query"
-import { FlagIcon, LogOutIcon, SettingsIcon, ShieldIcon, UserIcon } from "lucide-react"
+import { FlagIcon, LogOutIcon, SettingsIcon, ShieldIcon, UserIcon, WalletIcon } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
@@ -67,6 +67,11 @@ export function UserMenu() {
           <DropdownMenuItem asChild>
             <Link href="/settings">
               <SettingsIcon /> Settings
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/payments">
+              <WalletIcon /> Payments
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>

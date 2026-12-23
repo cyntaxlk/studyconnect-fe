@@ -1,0 +1,38 @@
+name: Bug report
+description: Report something that isn't working
+title: "[Bug] "
+labels:
+  - bug
+body:
+  - type: textarea
+    id: actual
+    attributes:
+      label: What went wrong?
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have happened?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again?
+    validations:
+      required: true
+
+  - type: textarea
+    id: where
+    attributes:
+      label: Where did it happen?
+      description: The page's address, the browser, and the device or screen size. You can leave this empty.
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or error messages
+      description: Remove passwords, tokens and personal details first. You can leave this empty.
